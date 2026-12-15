@@ -1,5 +1,7 @@
 import styled, { useTheme } from "styled-components";
 
+import BottomActionBar from "../../components/bar/BottomActionBar";
+import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import Wordmark from "../../components/logo/Wordmark";
 
@@ -150,6 +152,52 @@ export default function StyleGuidePage() {
           <Value>logo, onLogout</Value>
           <FullWidth>
             <Header variant="logo" onLogout={() => alert("로그아웃")} />
+          </FullWidth>
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>버튼 (CommonButton)</SectionName>
+        <Row>
+          <Value>primary</Value>
+          <CommonButton>의뢰서 보내기</CommonButton>
+        </Row>
+        <Row>
+          <Value>secondary</Value>
+          <CommonButton variant="secondary">수정하기</CommonButton>
+        </Row>
+        <Row>
+          <Value>disabled</Value>
+          <CommonButton disabled>로그인하기</CommonButton>
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>하단 고정 버튼 (BottomActionBar)</SectionName>
+        <Row>
+          <Value>버튼 1개</Value>
+          <FullWidth>
+            <BottomActionBar>
+              <CommonButton>집사에게 의뢰하기</CommonButton>
+            </BottomActionBar>
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>버튼 2개 가로 (row)</Value>
+          <FullWidth>
+            <BottomActionBar>
+              <CommonButton variant="secondary">수정하기</CommonButton>
+              <CommonButton>의뢰하기</CommonButton>
+            </BottomActionBar>
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>버튼 2개 세로 (column)</Value>
+          <FullWidth>
+            <BottomActionBar direction="column">
+              <CommonButton>가입하기</CommonButton>
+              <CommonButton variant="secondary">로그인하기</CommonButton>
+            </BottomActionBar>
           </FullWidth>
         </Row>
       </Section>
