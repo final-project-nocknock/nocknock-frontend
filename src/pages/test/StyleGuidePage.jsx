@@ -1,5 +1,8 @@
 import styled, { useTheme } from "styled-components";
 
+import Header from "../../components/header/Header";
+import Wordmark from "../../components/logo/Wordmark";
+
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
 const assetImages = import.meta.glob(
   "../../assets/images/**/*.{svg,png,jpg,jpeg,webp}",
@@ -104,6 +107,52 @@ export default function StyleGuidePage() {
           </AssetGrid>
         )}
       </Section>
+
+      <Section>
+        <SectionName>워드마크 (Wordmark)</SectionName>
+        <Row>
+          <Value>small</Value>
+          <Wordmark />
+        </Row>
+        <Row>
+          <Value>large</Value>
+          <Wordmark size="large" />
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>헤더 (Header)</SectionName>
+        <Row>
+          <Value>back</Value>
+          <FullWidth>
+            <Header variant="back" title="로그인" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>back, hideDivider</Value>
+          <FullWidth>
+            <Header variant="back" title="상품 상세" hideDivider />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>title</Value>
+          <FullWidth>
+            <Header variant="title" title="지원서 심사" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>logo</Value>
+          <FullWidth>
+            <Header variant="logo" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>logo, onLogout</Value>
+          <FullWidth>
+            <Header variant="logo" onLogout={() => alert("로그아웃")} />
+          </FullWidth>
+        </Row>
+      </Section>
     </Page>
   );
 }
@@ -175,4 +224,9 @@ const AssetImage = styled.img`
   height: 80px;
   object-fit: contain;
   background: ${({ theme }) => theme.colors.fog};
+`;
+
+// 화면 전체 너비로 쓰는 컴포넌트를 실제 너비로 보여준다
+const FullWidth = styled.div`
+  margin: 4px -24px 0;
 `;
