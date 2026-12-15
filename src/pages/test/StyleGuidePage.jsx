@@ -4,6 +4,7 @@ import styled, { useTheme } from "styled-components";
 import paddingCharcoal from "../../assets/images/product/padding-charcoal.webp";
 import paddingWhite from "../../assets/images/product/padding-white.webp";
 import BottomActionBar from "../../components/bar/BottomActionBar";
+import Chip from "../../components/button/Chip";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
@@ -52,14 +53,29 @@ const FONT_SAMPLES = [
   { id: "mono", name: "IBM Plex Mono", text: "0 / 100", weights: [400] },
 ];
 
+const CHIP_SAMPLES = [
+  "거위털 충전재",
+  "물세탁 가능",
+  "후드 있음",
+  "엉덩이를 덮는 기장",
+  "600g 이하",
+  "발수",
+];
+
 export default function StyleGuidePage() {
   const theme = useTheme();
   const assets = Object.entries(assetImages);
   const [openModal, setOpenModal] = useState(null);
   const [email, setEmail] = useState("");
   const [budget, setBudget] = useState("210000");
+  const [selectedChips, setSelectedChips] = useState(["거위털 충전재"]);
 
   const closeModal = () => setOpenModal(null);
+
+  const toggleChip = (text) =>
+    setSelectedChips((prev) =>
+      prev.includes(text) ? prev.filter((v) => v !== text) : [...prev, text],
+    );
 
   return (
     <Page>
@@ -337,6 +353,33 @@ export default function StyleGuidePage() {
           />
         </Row>
       </Section>
+
+      <Section>
+        <SectionName>칩 (Chip)</SectionName>
+        <Row>
+          <Value>small (누르면 선택)</Value>
+          <ChipList>
+            {CHIP_SAMPLES.map((text) => (
+              <Chip
+                key={text}
+                isSelected={selectedChips.includes(text)}
+                onClick={() => toggleChip(text)}
+              >
+                {text}
+              </Chip>
+            ))}
+          </ChipList>
+        </Row>
+        <Row>
+          <Value>medium</Value>
+          <ChipList>
+            <Chip size="medium" isSelected>
+              숏패딩
+            </Chip>
+            <Chip size="medium">통학 백팩</Chip>
+          </ChipList>
+        </Row>
+      </Section>
     </Page>
   );
 }
@@ -413,4 +456,10 @@ const AssetImage = styled.img`
 // 화면 전체 너비로 쓰는 컴포넌트를 실제 너비로 보여준다
 const FullWidth = styled.div`
   margin: 4px -24px 0;
+`;
+
+const ChipList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
