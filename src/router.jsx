@@ -1,6 +1,20 @@
 import { createBrowserRouter } from "react-router-dom";
 
 import AppLayout from "./layouts/AppLayout";
+import ApplicationPage from "./pages/application/ApplicationPage";
+import ProductPage from "./pages/application/ProductPage";
+import NotFoundPage from "./pages/error/NotFoundPage";
+import HomePage from "./pages/home/HomePage";
+import LoginPage from "./pages/login/LoginPage";
+import OnboardingPage from "./pages/onboarding/OnboardingPage";
+import RequestArrivalPage from "./pages/request/RequestArrivalPage";
+import RequestConditionsPage from "./pages/request/RequestConditionsPage";
+import RequestConfirmPage from "./pages/request/RequestConfirmPage";
+import RequestEmptyPage from "./pages/request/RequestEmptyPage";
+import RequestNewPage from "./pages/request/RequestNewPage";
+import RequestReviewPage from "./pages/request/RequestReviewPage";
+import SignupPage from "./pages/signup/SignupPage";
+import StartPage from "./pages/start/StartPage";
 import StyleGuidePage from "./pages/test/StyleGuidePage";
 import TestPage from "./pages/test/TestPage";
 
@@ -8,21 +22,39 @@ const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
+      // 진입
+      { path: "/", element: <StartPage /> },
+      { path: "/login", element: <LoginPage /> },
+      { path: "/signup", element: <SignupPage /> },
+      { path: "/onboarding", element: <OnboardingPage /> },
+
+      // 의뢰 만들기
+      { path: "/request/new", element: <RequestNewPage /> },
+      { path: "/request/confirm", element: <RequestConfirmPage /> },
+      // 출입 조건: 새 의뢰 / 기존 의뢰 수정
+      { path: "/request/conditions", element: <RequestConditionsPage /> },
       {
-        path: "/",
-        // TODO: 시작 화면 구현 시 교체
-        element: <p>시작 화면 준비 중</p>,
+        path: "/request/:requestId/conditions",
+        element: <RequestConditionsPage />,
+      },
+      { path: "/request/review", element: <RequestReviewPage /> },
+      { path: "/request/empty", element: <RequestEmptyPage /> },
+      { path: "/request/arrival", element: <RequestArrivalPage /> },
+
+      // 홈, 결정하기 (임시 경로, 작업하면서 수정)
+      { path: "/home", element: <HomePage /> },
+      { path: "/applications/:applicationId", element: <ApplicationPage /> },
+      {
+        path: "/applications/:applicationId/product",
+        element: <ProductPage />,
       },
 
       // 개발용 (배포 전 삭제)
-      {
-        path: "/style-guide",
-        element: <StyleGuidePage />,
-      },
-      {
-        path: "/test",
-        element: <TestPage />,
-      },
+      { path: "/style-guide", element: <StyleGuidePage /> },
+      { path: "/test", element: <TestPage /> },
+
+      // 없는 주소
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
 ]);
