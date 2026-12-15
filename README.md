@@ -61,6 +61,71 @@ const Title = styled.h1`
 | `/style-guide` | 색상, 글자 스타일, 글꼴, 이미지, 공통 컴포넌트를 찾아보는 페이지. 공통 컴포넌트를 만들면 맨 아래에 추가합니다. |
 | `/test`        | 자유롭게 테스트하는 페이지.                                                                                    |
 
+## 📱 새 페이지 만드는 방법
+
+1. `src/pages/<도메인>/`에 페이지 파일을 만듭니다. 이미 있는 빈 페이지는 내용만 바꾸면 됩니다.
+2. `src/router.jsx`의 `children`에 경로를 추가합니다. 앱 화면 틀(최대 너비, 스크롤, 노치 여백)은 자동으로 적용됩니다.
+
+페이지는 `<Header />`, `<main>`, `<BottomActionBar />`를 감싸는 태그 없이 순서대로 반환합니다. 필요 없는 것은 빼도 됩니다.
+
+```jsx
+// src/pages/example/ExamplePage.jsx
+import { useNavigate } from "react-router-dom";
+import styled from "styled-components";
+
+import BottomActionBar from "../../components/bar/BottomActionBar";
+import CommonButton from "../../components/button/CommonButton";
+import Header from "../../components/header/Header";
+
+export default function ExamplePage() {
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <Header variant="back" title="화면 제목" />
+      <Main>본문</Main>
+      <BottomActionBar>
+        <CommonButton variant="secondary" onClick={() => navigate("/home")}>
+          홈으로
+        </CommonButton>
+        <CommonButton onClick={() => navigate("/request/new")}>
+          의뢰하기
+        </CommonButton>
+      </BottomActionBar>
+    </>
+  );
+}
+
+// 본문은 main 태그로 만들어야 남은 높이가 채워지고 버튼이 화면 맨 아래에 붙습니다
+const Main = styled.main`
+  padding: 32px ${({ theme }) => theme.layout.sidePadding};
+`;
+```
+
+```jsx
+// src/router.jsx의 children 안
+{ path: "/example", element: <ExamplePage /> },
+```
+
+### 헤더
+
+| 형태              | 사용법                                              |
+| ----------------- | --------------------------------------------------- |
+| 뒤로가기 + 제목   | `<Header variant="back" title="로그인" />`          |
+| 제목만            | `<Header variant="title" title="지원서 심사" />`    |
+| 워드마크          | `<Header variant="logo" />`                         |
+| 워드마크 + 로그아웃 | `<Header variant="logo" onLogout={handleLogout} />` |
+
+- 뒤로가기는 이전 화면으로 가고, 주소로 바로 들어와 이전 화면이 없으면 `/home`으로 갑니다. 이 주소는 `fallbackPath`로 바꿉니다.
+- 항상 정해진 화면으로 보내야 하면 `onBack={() => navigate("/home")}`처럼 넘깁니다.
+- 아래 구분선을 숨기려면 `hideDivider`를 넣습니다.
+
+### 하단 고정 버튼
+
+- `BottomActionBar` 안에 `CommonButton`을 넣습니다. 2개를 넣으면 같은 너비로 나란히 놓입니다. 세로로 쌓을 때는 `direction="column"`을 씁니다.
+- `CommonButton`은 `variant="primary"`(기본)와 `"secondary"`가 있고, `disabled`와 `onClick`은 일반 버튼처럼 씁니다.
+- 폼 제출 버튼은 `type="submit"`을 넣어야 합니다. 기본값은 `type="button"`입니다.
+
 ## 🎯 Git Convention
 
 - 🎉 **Start:** Start New Project [:tada:]
