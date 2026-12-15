@@ -1,9 +1,11 @@
+import { useState } from "react";
 import styled, { useTheme } from "styled-components";
 
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import Wordmark from "../../components/logo/Wordmark";
+import ModalBase from "../../components/modal/ModalBase";
 
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
 const assetImages = import.meta.glob(
@@ -47,6 +49,9 @@ const FONT_SAMPLES = [
 export default function StyleGuidePage() {
   const theme = useTheme();
   const assets = Object.entries(assetImages);
+  const [openModal, setOpenModal] = useState(null);
+
+  const closeModal = () => setOpenModal(null);
 
   return (
     <Page>
@@ -200,6 +205,49 @@ export default function StyleGuidePage() {
             </BottomActionBar>
           </FullWidth>
         </Row>
+      </Section>
+
+      <Section>
+        <SectionName>모달 (ModalBase)</SectionName>
+        <Row>
+          <Value>버튼 1개, onClose 없음 (버튼으로만 닫힘)</Value>
+          <CommonButton
+            variant="secondary"
+            onClick={() => setOpenModal("single")}
+          >
+            가입 완료 모달 열기
+          </CommonButton>
+        </Row>
+        <Row>
+          <Value>버튼 2개, onClose (Esc, 배경 눌러서 닫힘)</Value>
+          <CommonButton
+            variant="secondary"
+            onClick={() => setOpenModal("double")}
+          >
+            의뢰 마치기 모달 열기
+          </CommonButton>
+        </Row>
+
+        {openModal === "single" && (
+          <ModalBase
+            title="가입을 마쳤습니다."
+            description="광고를 살피는 방식부터 안내해 드리겠습니다."
+          >
+            <CommonButton onClick={closeModal}>시작하기</CommonButton>
+          </ModalBase>
+        )}
+        {openModal === "double" && (
+          <ModalBase
+            title={"숏패딩 의뢰를\n마칠까요?"}
+            description="앞으로 이 품목의 광고는 받지 않겠습니다."
+            onClose={closeModal}
+          >
+            <CommonButton variant="secondary" onClick={closeModal}>
+              계속하기
+            </CommonButton>
+            <CommonButton onClick={closeModal}>마치기</CommonButton>
+          </ModalBase>
+        )}
       </Section>
     </Page>
   );
