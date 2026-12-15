@@ -1,8 +1,11 @@
 import { useState } from "react";
 import styled, { useTheme } from "styled-components";
 
+import paddingCharcoal from "../../assets/images/product/padding-charcoal.webp";
+import paddingWhite from "../../assets/images/product/padding-white.webp";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
+import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
 import Wordmark from "../../components/logo/Wordmark";
 import ModalBase from "../../components/modal/ModalBase";
@@ -248,6 +251,39 @@ export default function StyleGuidePage() {
             <CommonButton onClick={closeModal}>마치기</CommonButton>
           </ModalBase>
         )}
+      </Section>
+
+      <Section>
+        <SectionName>지원서 카드 (ApplicationCard)</SectionName>
+        <Row>
+          <Value>기본</Value>
+          <ApplicationCard
+            to="/applications/1"
+            brand="오브넬"
+            name="하프문 후드 다운"
+            price={198000}
+            image={paddingCharcoal}
+          />
+        </Row>
+        <Row>
+          <Value>긴 이름</Value>
+          <ApplicationCard
+            to="/applications/2"
+            brand="노스폴드 아웃도어 컴퍼니 코리아"
+            name="리브 스탠드 다운 라이트웨이트 리사이클 나일론 에디션"
+            price={1168000}
+            image={paddingWhite}
+          />
+        </Row>
+        <Row>
+          <Value>사진 없음</Value>
+          <ApplicationCard
+            to="/applications/3"
+            brand="노스폴드"
+            name="리브 스탠드 다운"
+            price={168000}
+          />
+        </Row>
       </Section>
     </Page>
   );
