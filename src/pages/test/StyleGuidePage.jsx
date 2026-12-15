@@ -7,9 +7,11 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
+import CommonInput from "../../components/input/CommonInput";
 import ChecklistRow from "../../components/list/ChecklistRow";
 import Wordmark from "../../components/logo/Wordmark";
 import ModalBase from "../../components/modal/ModalBase";
+import formatNumber from "../../utils/formatNumber";
 
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
 const assetImages = import.meta.glob(
@@ -54,6 +56,8 @@ export default function StyleGuidePage() {
   const theme = useTheme();
   const assets = Object.entries(assetImages);
   const [openModal, setOpenModal] = useState(null);
+  const [email, setEmail] = useState("");
+  const [budget, setBudget] = useState("210000");
 
   const closeModal = () => setOpenModal(null);
 
@@ -299,6 +303,39 @@ export default function StyleGuidePage() {
           />
           <ChecklistRow label="hideDivider" value="구분선 없음" hideDivider />
         </ul>
+      </Section>
+
+      <Section>
+        <SectionName>입력창 (CommonInput)</SectionName>
+        <Row>
+          <Value>기본</Value>
+          <CommonInput
+            label="이메일"
+            type="email"
+            placeholder="nocknock@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Row>
+        <Row>
+          <Value>amount, unit</Value>
+          <CommonInput
+            label="예산 상한"
+            variant="amount"
+            unit="원"
+            value={formatNumber(budget)}
+            onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))}
+          />
+        </Row>
+        <Row>
+          <Value>error</Value>
+          <CommonInput
+            label="비밀번호"
+            type="password"
+            defaultValue="12345678"
+            error="에러 문구 예시"
+          />
+        </Row>
       </Section>
     </Page>
   );
