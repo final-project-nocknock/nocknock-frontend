@@ -1,5 +1,5 @@
 ---
-name: 버그
+name: 버그 수정
 about: 버그 제보 및 수정
 title: "🐛 Fix: "
 ---
