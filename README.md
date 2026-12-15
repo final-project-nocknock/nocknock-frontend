@@ -126,6 +126,93 @@ const Main = styled.main`
 - `CommonButton`은 `variant="primary"`(기본)와 `"secondary"`가 있고, `disabled`와 `onClick`은 일반 버튼처럼 씁니다.
 - 폼 제출 버튼은 `type="submit"`을 넣어야 합니다. 기본값은 `type="button"`입니다.
 
+## 🧩 공통 컴포넌트
+
+실제 모양은 `/style-guide` 맨 아래에서 볼 수 있습니다. 헤더와 하단 고정 버튼은 위의 "새 페이지 만드는 방법"을 참고합니다.
+
+| 컴포넌트 | 용도 | 주요 props |
+| --- | --- | --- |
+| `modal/ModalBase` | 가운데 모달 (제목, 설명, 버튼) | `title`, `description`, `onClose`, `closeOnOverlayClick` |
+| `modal/ModalOverlay` | 모달 뒤 어두운 배경. 바텀시트를 만들 때 사용 | `align`, `onClose`, `closeOnOverlayClick` |
+| `card/ApplicationCard` | 광고 지원서 카드 | `to`, `brand`, `name`, `price`, `image` |
+| `list/ChecklistRow` | 조건 + 결과 한 줄 | `label`, `value`, `isUnverified`, `hideDivider` |
+| `input/CommonInput` | 라벨이 있는 입력창 | `label`, `variant`, `unit`, `error` |
+| `button/Chip` | 선택하는 칩 | `size`, `isSelected` |
+
+### 모달
+
+열고 닫는 상태는 페이지에서 관리합니다.
+
+```jsx
+const [isOpen, setIsOpen] = useState(false);
+
+{isOpen && (
+  <ModalBase
+    title={"숏패딩 의뢰를\n마칠까요?"}
+    description="앞으로 이 품목의 광고는 받지 않겠습니다."
+    onClose={() => setIsOpen(false)}
+  >
+    <CommonButton variant="secondary" onClick={() => setIsOpen(false)}>
+      계속하기
+    </CommonButton>
+    <CommonButton onClick={handleFinish}>마치기</CommonButton>
+  </ModalBase>
+)}
+```
+
+- `onClose`를 넘기면 Esc와 배경 누르기로도 닫힙니다. 넘기지 않으면 안쪽 버튼으로만 닫힙니다.
+- 배경을 눌러도 닫히지 않게 하려면 `closeOnOverlayClick={false}`를 넣습니다.
+- 바텀시트는 `ModalOverlay`로 감싸면 배경, 최대 너비, 스크롤 막기가 똑같이 적용됩니다. 홈 인디케이터 여백(`env(safe-area-inset-bottom)`)은 시트 안쪽에 넣어야 합니다.
+
+```jsx
+<ModalOverlay align="bottom" onClose={handleClose} aria-label="품목 메뉴">
+  <Sheet>...</Sheet>
+</ModalOverlay>
+```
+
+### 지원서 카드, 점검 항목
+
+```jsx
+<ApplicationCard
+  to="/applications/1"
+  brand="오브넬"
+  name="하프문 후드 다운"
+  price={198000}
+  image={paddingCharcoal}
+/>
+
+<ul>
+  <ChecklistRow label="거위털 충전재" value="거위 솜털 80%" />
+  <ChecklistRow label="발수" isUnverified />
+</ul>
+```
+
+- `price`는 숫자로 넘기면 `198,000원`으로 나옵니다. 다른 곳에서 쉼표가 필요하면 `utils/formatNumber`를 씁니다.
+- `isUnverified`를 넣으면 오른쪽에 회색으로 "미확인"이 나옵니다.
+
+### 입력창, 칩
+
+```jsx
+<CommonInput
+  label="이메일"
+  type="email"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  error={emailError}
+/>
+
+<Chip isSelected={isSelected} onClick={handleToggle}>
+  물세탁 가능
+</Chip>
+```
+
+- `type`, `placeholder`, `maxLength` 등 input 기본 속성을 그대로 넘길 수 있습니다.
+- 금액 입력은 `variant="amount"`와 `unit="원"`을 같이 씁니다.
+
+### 이미지
+
+사진은 WebP로 변환하고, 너비는 1290px(최대 화면 너비의 3배)을 넘지 않게 줄여서 넣습니다.
+
 ## 🎯 Git Convention
 
 - 🎉 **Start:** Start New Project [:tada:]
