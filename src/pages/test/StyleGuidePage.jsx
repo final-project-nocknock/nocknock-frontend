@@ -1,9 +1,18 @@
+import { useState } from "react";
 import styled, { useTheme } from "styled-components";
 
+import paddingCharcoal from "../../assets/images/product/padding-charcoal.webp";
+import paddingWhite from "../../assets/images/product/padding-white.webp";
 import BottomActionBar from "../../components/bar/BottomActionBar";
+import Chip from "../../components/button/Chip";
 import CommonButton from "../../components/button/CommonButton";
+import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
+import CommonInput from "../../components/input/CommonInput";
+import ChecklistRow from "../../components/list/ChecklistRow";
 import Wordmark from "../../components/logo/Wordmark";
+import ModalBase from "../../components/modal/ModalBase";
+import formatNumber from "../../utils/formatNumber";
 
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
 const assetImages = import.meta.glob(
@@ -44,9 +53,29 @@ const FONT_SAMPLES = [
   { id: "mono", name: "IBM Plex Mono", text: "0 / 100", weights: [400] },
 ];
 
+const CHIP_SAMPLES = [
+  "거위털 충전재",
+  "물세탁 가능",
+  "후드 있음",
+  "엉덩이를 덮는 기장",
+  "600g 이하",
+  "발수",
+];
+
 export default function StyleGuidePage() {
   const theme = useTheme();
   const assets = Object.entries(assetImages);
+  const [openModal, setOpenModal] = useState(null);
+  const [email, setEmail] = useState("");
+  const [budget, setBudget] = useState("210000");
+  const [selectedChips, setSelectedChips] = useState(["거위털 충전재"]);
+
+  const closeModal = () => setOpenModal(null);
+
+  const toggleChip = (text) =>
+    setSelectedChips((prev) =>
+      prev.includes(text) ? prev.filter((v) => v !== text) : [...prev, text],
+    );
 
   return (
     <Page>
@@ -201,6 +230,156 @@ export default function StyleGuidePage() {
           </FullWidth>
         </Row>
       </Section>
+
+      <Section>
+        <SectionName>모달 (ModalBase)</SectionName>
+        <Row>
+          <Value>버튼 1개, onClose 없음 (버튼으로만 닫힘)</Value>
+          <CommonButton
+            variant="secondary"
+            onClick={() => setOpenModal("single")}
+          >
+            가입 완료 모달 열기
+          </CommonButton>
+        </Row>
+        <Row>
+          <Value>버튼 2개, onClose (Esc, 배경 눌러서 닫힘)</Value>
+          <CommonButton
+            variant="secondary"
+            onClick={() => setOpenModal("double")}
+          >
+            의뢰 마치기 모달 열기
+          </CommonButton>
+        </Row>
+
+        {openModal === "single" && (
+          <ModalBase
+            title="가입을 마쳤습니다."
+            description="광고를 살피는 방식부터 안내해 드리겠습니다."
+          >
+            <CommonButton onClick={closeModal}>시작하기</CommonButton>
+          </ModalBase>
+        )}
+        {openModal === "double" && (
+          <ModalBase
+            title={"숏패딩 의뢰를\n마칠까요?"}
+            description="앞으로 이 품목의 광고는 받지 않겠습니다."
+            onClose={closeModal}
+          >
+            <CommonButton variant="secondary" onClick={closeModal}>
+              계속하기
+            </CommonButton>
+            <CommonButton onClick={closeModal}>마치기</CommonButton>
+          </ModalBase>
+        )}
+      </Section>
+
+      <Section>
+        <SectionName>지원서 카드 (ApplicationCard)</SectionName>
+        <Row>
+          <Value>기본</Value>
+          <ApplicationCard
+            to="/applications/1"
+            brand="오브넬"
+            name="하프문 후드 다운"
+            price={198000}
+            image={paddingCharcoal}
+          />
+        </Row>
+        <Row>
+          <Value>긴 이름</Value>
+          <ApplicationCard
+            to="/applications/2"
+            brand="노스폴드 아웃도어 컴퍼니 코리아"
+            name="리브 스탠드 다운 라이트웨이트 리사이클 나일론 에디션"
+            price={1168000}
+            image={paddingWhite}
+          />
+        </Row>
+        <Row>
+          <Value>사진 없음</Value>
+          <ApplicationCard
+            to="/applications/3"
+            brand="노스폴드"
+            name="리브 스탠드 다운"
+            price={168000}
+          />
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>점검 항목 (ChecklistRow)</SectionName>
+        <ul>
+          <ChecklistRow label="거위털 충전재" value="거위 솜털 80%" />
+          <ChecklistRow label="집에서 물세탁할 수 없는 상품" value="3건" />
+          <ChecklistRow label="발수" isUnverified />
+          <ChecklistRow
+            label="엉덩이를 덮는 기장이면서 허리 조절이 가능한 상품"
+            value="총장 82cm, 허리 안쪽 스트링으로 조절 가능"
+          />
+          <ChecklistRow label="hideDivider" value="구분선 없음" hideDivider />
+        </ul>
+      </Section>
+
+      <Section>
+        <SectionName>입력창 (CommonInput)</SectionName>
+        <Row>
+          <Value>기본</Value>
+          <CommonInput
+            label="이메일"
+            type="email"
+            placeholder="nocknock@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Row>
+        <Row>
+          <Value>amount, unit</Value>
+          <CommonInput
+            label="예산 상한"
+            variant="amount"
+            unit="원"
+            value={formatNumber(budget)}
+            onChange={(e) => setBudget(e.target.value.replace(/\D/g, ""))}
+          />
+        </Row>
+        <Row>
+          <Value>error</Value>
+          <CommonInput
+            label="비밀번호"
+            type="password"
+            defaultValue="12345678"
+            error="에러 문구 예시"
+          />
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>칩 (Chip)</SectionName>
+        <Row>
+          <Value>small (누르면 선택)</Value>
+          <ChipList>
+            {CHIP_SAMPLES.map((text) => (
+              <Chip
+                key={text}
+                isSelected={selectedChips.includes(text)}
+                onClick={() => toggleChip(text)}
+              >
+                {text}
+              </Chip>
+            ))}
+          </ChipList>
+        </Row>
+        <Row>
+          <Value>medium</Value>
+          <ChipList>
+            <Chip size="medium" isSelected>
+              숏패딩
+            </Chip>
+            <Chip size="medium">통학 백팩</Chip>
+          </ChipList>
+        </Row>
+      </Section>
     </Page>
   );
 }
@@ -277,4 +456,10 @@ const AssetImage = styled.img`
 // 화면 전체 너비로 쓰는 컴포넌트를 실제 너비로 보여준다
 const FullWidth = styled.div`
   margin: 4px -24px 0;
+`;
+
+const ChipList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
