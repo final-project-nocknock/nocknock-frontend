@@ -7,6 +7,7 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
+import ChecklistRow from "../../components/list/ChecklistRow";
 import Wordmark from "../../components/logo/Wordmark";
 import ModalBase from "../../components/modal/ModalBase";
 
@@ -284,6 +285,20 @@ export default function StyleGuidePage() {
             price={168000}
           />
         </Row>
+      </Section>
+
+      <Section>
+        <SectionName>점검 항목 (ChecklistRow)</SectionName>
+        <ul>
+          <ChecklistRow label="거위털 충전재" value="거위 솜털 80%" />
+          <ChecklistRow label="집에서 물세탁할 수 없는 상품" value="3건" />
+          <ChecklistRow label="발수" isUnverified />
+          <ChecklistRow
+            label="엉덩이를 덮는 기장이면서 허리 조절이 가능한 상품"
+            value="총장 82cm, 허리 안쪽 스트링으로 조절 가능"
+          />
+          <ChecklistRow label="hideDivider" value="구분선 없음" hideDivider />
+        </ul>
       </Section>
     </Page>
   );
