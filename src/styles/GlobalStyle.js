@@ -12,6 +12,15 @@ const GlobalStyle = createGlobalStyle`
     text-size-adjust: 100%;
   }
 
+  /* 화면 전체는 고정하고, 스크롤은 AppLayout의 본문 영역이 담당한다 */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   body {
     margin: 0;
     background: ${({ theme }) => theme.colors.paper};
@@ -19,6 +28,7 @@ const GlobalStyle = createGlobalStyle`
     font-family: ${({ theme }) => theme.fonts.sans};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -62,6 +72,14 @@ const GlobalStyle = createGlobalStyle`
   svg {
     display: block;
     max-width: 100%;
+  }
+
+  /* 길게 눌렀을 때 메뉴와 선택 방지 (본문 글은 선택할 수 있다) */
+  button,
+  img {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 `;
 

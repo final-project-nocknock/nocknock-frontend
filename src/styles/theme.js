@@ -24,6 +24,12 @@ const theme = {
     overlay: "#0b0d0d8f", // 모달 뒤 어두운 배경
   },
 
+  // 사용: ${({ theme }) => theme.layout.sidePadding}
+  layout: {
+    maxWidth: "430px", // 앱 프레임 최대 너비
+    sidePadding: "24px", // 화면 좌우 여백
+  },
+
   fonts,
 
   // 글자색은 포함하지 않으므로 colors와 함께 쓴다

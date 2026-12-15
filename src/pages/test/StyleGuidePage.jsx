@@ -1,5 +1,10 @@
 import styled, { useTheme } from "styled-components";
 
+import BottomActionBar from "../../components/bar/BottomActionBar";
+import CommonButton from "../../components/button/CommonButton";
+import Header from "../../components/header/Header";
+import Wordmark from "../../components/logo/Wordmark";
+
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
 const assetImages = import.meta.glob(
   "../../assets/images/**/*.{svg,png,jpg,jpeg,webp}",
@@ -104,6 +109,98 @@ export default function StyleGuidePage() {
           </AssetGrid>
         )}
       </Section>
+
+      <Section>
+        <SectionName>워드마크 (Wordmark)</SectionName>
+        <Row>
+          <Value>small</Value>
+          <Wordmark />
+        </Row>
+        <Row>
+          <Value>large</Value>
+          <Wordmark size="large" />
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>헤더 (Header)</SectionName>
+        <Row>
+          <Value>back</Value>
+          <FullWidth>
+            <Header variant="back" title="로그인" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>back, hideDivider</Value>
+          <FullWidth>
+            <Header variant="back" title="상품 상세" hideDivider />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>title</Value>
+          <FullWidth>
+            <Header variant="title" title="지원서 심사" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>logo</Value>
+          <FullWidth>
+            <Header variant="logo" />
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>logo, onLogout</Value>
+          <FullWidth>
+            <Header variant="logo" onLogout={() => alert("로그아웃")} />
+          </FullWidth>
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>버튼 (CommonButton)</SectionName>
+        <Row>
+          <Value>primary</Value>
+          <CommonButton>의뢰서 보내기</CommonButton>
+        </Row>
+        <Row>
+          <Value>secondary</Value>
+          <CommonButton variant="secondary">수정하기</CommonButton>
+        </Row>
+        <Row>
+          <Value>disabled</Value>
+          <CommonButton disabled>로그인하기</CommonButton>
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>하단 고정 버튼 (BottomActionBar)</SectionName>
+        <Row>
+          <Value>버튼 1개</Value>
+          <FullWidth>
+            <BottomActionBar>
+              <CommonButton>집사에게 의뢰하기</CommonButton>
+            </BottomActionBar>
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>버튼 2개 가로 (row)</Value>
+          <FullWidth>
+            <BottomActionBar>
+              <CommonButton variant="secondary">수정하기</CommonButton>
+              <CommonButton>의뢰하기</CommonButton>
+            </BottomActionBar>
+          </FullWidth>
+        </Row>
+        <Row>
+          <Value>버튼 2개 세로 (column)</Value>
+          <FullWidth>
+            <BottomActionBar direction="column">
+              <CommonButton>가입하기</CommonButton>
+              <CommonButton variant="secondary">로그인하기</CommonButton>
+            </BottomActionBar>
+          </FullWidth>
+        </Row>
+      </Section>
     </Page>
   );
 }
@@ -175,4 +272,9 @@ const AssetImage = styled.img`
   height: 80px;
   object-fit: contain;
   background: ${({ theme }) => theme.colors.fog};
+`;
+
+// 화면 전체 너비로 쓰는 컴포넌트를 실제 너비로 보여준다
+const FullWidth = styled.div`
+  margin: 4px -24px 0;
 `;
