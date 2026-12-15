@@ -1,0 +1,178 @@
+import styled, { useTheme } from "styled-components";
+
+// 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
+const assetImages = import.meta.glob(
+  "../../assets/images/**/*.{svg,png,jpg,jpeg,webp}",
+  {
+    eager: true,
+    import: "default",
+  },
+);
+
+// 글자 스타일별 예시 문구
+const TYPOGRAPHY_SAMPLES = {
+  display: "똑똑!",
+  title: "찾으시는 물건을 말씀해 주시겠습니까?",
+  modalTitle: "가입을 마쳤습니다.",
+  cardTitle: "오브넬",
+  sectionTitle: "지원서를 돌려보낸 이유",
+  label: "이메일",
+  button: "의뢰서 보내기",
+  headerTitle: "의뢰 접수",
+  input: "nocknock@example.com",
+  body14: "그에 맞는 광고만 살피겠습니다.",
+  body13: "광고를 살피는 방식부터 안내해 드리겠습니다.",
+  caption: "+ 직접 입력 (20자 이내)",
+};
+
+const FONT_SAMPLES = [
+  { id: "sans", name: "Noto Sans KR", text: "똑똑 집사", weights: [400, 500, 700] },
+  { id: "serif", name: "Noto Serif KR", text: "똑똑 집사", weights: [400, 600, 900] },
+  { id: "display", name: "Instrument Serif", text: "Nock Nock. 150,000", weights: [400] },
+  {
+    id: "display",
+    name: "Instrument Serif (italic)",
+    text: "Nock Nock. 150,000",
+    weights: [400],
+    isItalic: true,
+  },
+  { id: "mono", name: "IBM Plex Mono", text: "0 / 100", weights: [400] },
+];
+
+export default function StyleGuidePage() {
+  const theme = useTheme();
+  const assets = Object.entries(assetImages);
+
+  return (
+    <Page>
+      <Section>
+        <SectionName>색상</SectionName>
+        <ColorGrid>
+          {Object.entries(theme.colors).map(([name, value]) => (
+            <li key={name}>
+              <Swatch $color={value} />
+              <Name>{name}</Name>
+              <Value>{value}</Value>
+            </li>
+          ))}
+        </ColorGrid>
+      </Section>
+
+      <Section>
+        <SectionName>글자 스타일</SectionName>
+        {Object.keys(theme.typography).map((name) => (
+          <Row key={name}>
+            <Value>{name}</Value>
+            <TypographySample $name={name}>
+              {TYPOGRAPHY_SAMPLES[name] ?? "똑똑 집사"}
+            </TypographySample>
+          </Row>
+        ))}
+      </Section>
+
+      <Section>
+        <SectionName>글꼴</SectionName>
+        {FONT_SAMPLES.map(({ id, name, text, weights, isItalic }) => (
+          <Row key={name}>
+            <Value>{name}</Value>
+            {weights.map((weight) => (
+              <FontSample
+                key={weight}
+                $font={id}
+                $weight={weight}
+                $isItalic={isItalic}
+              >
+                {text} ({weight})
+              </FontSample>
+            ))}
+          </Row>
+        ))}
+      </Section>
+
+      <Section>
+        <SectionName>이미지 에셋</SectionName>
+        {assets.length === 0 ? (
+          <Value>등록된 이미지 없음</Value>
+        ) : (
+          <AssetGrid>
+            {assets.map(([path, src]) => (
+              <li key={path}>
+                <AssetImage src={src} alt="" />
+                <Value>{path.replace("../../assets/images/", "")}</Value>
+              </li>
+            ))}
+          </AssetGrid>
+        )}
+      </Section>
+    </Page>
+  );
+}
+
+const Page = styled.main`
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 24px;
+`;
+
+const Section = styled.section`
+  margin-bottom: 40px;
+`;
+
+const SectionName = styled.h2`
+  ${({ theme }) => theme.typography.sectionTitle}
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.ink};
+`;
+
+const ColorGrid = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+`;
+
+const Swatch = styled.div`
+  height: 56px;
+  margin-bottom: 4px;
+  border: 1px solid ${({ theme }) => theme.colors.rule};
+  border-radius: 4px;
+  background: ${({ $color }) => $color};
+`;
+
+const Name = styled.p`
+  ${({ theme }) => theme.typography.label}
+`;
+
+const Value = styled.p`
+  ${({ theme }) => theme.typography.caption}
+  color: ${({ theme }) => theme.colors.muted};
+  word-break: break-all;
+`;
+
+const Row = styled.div`
+  margin-bottom: 16px;
+`;
+
+const TypographySample = styled.p`
+  ${({ theme, $name }) => theme.typography[$name]}
+`;
+
+const FontSample = styled.p`
+  font-family: ${({ theme, $font }) => theme.fonts[$font]};
+  font-size: 20px;
+  font-style: ${({ $isItalic }) => ($isItalic ? "italic" : "normal")};
+  font-weight: ${({ $weight }) => $weight};
+`;
+
+const AssetGrid = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+`;
+
+const AssetImage = styled.img`
+  width: 100%;
+  height: 80px;
+  object-fit: contain;
+  background: ${({ theme }) => theme.colors.fog};
+`;
