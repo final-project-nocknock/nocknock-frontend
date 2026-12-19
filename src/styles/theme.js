@@ -22,6 +22,7 @@ const theme = {
     paper: "#fbfbfa", // 앱 배경, 헤더·하단 바·모달 배경
     white: "#ffffff", // 입력창·카드 배경
     overlay: "#0b0d0d8f", // 모달 뒤 어두운 배경
+    ash: "#979a99", // 의뢰서 아래 물결 테두리 (변수 아님, 141:1575에서 확인)
   },
 
   // 사용: ${({ theme }) => theme.layout.sidePadding}
