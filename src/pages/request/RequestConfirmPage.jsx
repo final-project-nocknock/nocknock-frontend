@@ -13,7 +13,7 @@ export default function RequestConfirmPage() {
   const navigate = useNavigate();
   const { text, item } = useRequestDraft();
 
-  // 새로고침 등으로 의뢰서를 보내기 전 상태면 의뢰 접수로 보낸다
+  // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
   if (!item) return <Navigate to="/request/new" replace />;
 
   return (

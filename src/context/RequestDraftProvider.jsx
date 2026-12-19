@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DUMMY_ITEM, SUGGESTED_CONDITIONS } from "../data/requestDummyData";
 import RequestDraftContext from "./RequestDraftContext";
@@ -14,14 +14,39 @@ const createConditions = () => ({
   })),
 });
 
+// 새로고침해도 입력값이 남도록 탭 안에만 저장한다 (탭을 닫으면 지워진다)
+const STORAGE_KEY = "nocknock-request-draft";
+
+const readSavedDraft = () => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+    // 품목은 있는데 조건이 없으면 저장이 잘못된 것이라 버린다
+    if (!saved || (saved.item && !saved.conditions)) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+};
+
 // 의뢰 접수 → 의뢰 확인 → 출입 조건 → 심사에서 함께 쓰는 입력값
-// 의뢰 화면(RequestLayout)을 벗어나면 사라진다
+// 의뢰 화면(RequestLayout)을 벗어나면 저장한 값까지 사라진다
 // text: 의뢰 문장, item: 문장에서 뽑은 품목 (비어 있으면 아직 의뢰서를 보내지 않은 것)
 // conditions: { budget, required, excluded } 출입 조건. type은 "required" / "excluded"
 export default function RequestDraftProvider({ children }) {
-  const [text, setText] = useState("");
-  const [item, setItem] = useState("");
-  const [conditions, setConditions] = useState(null);
+  const [savedDraft] = useState(readSavedDraft);
+  const [text, setText] = useState(savedDraft?.text ?? "");
+  const [item, setItem] = useState(savedDraft?.item ?? "");
+  const [conditions, setConditions] = useState(savedDraft?.conditions ?? null);
+
+  useEffect(() => {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ text, item, conditions }),
+    );
+  }, [text, item, conditions]);
+
+  // 의뢰 화면을 벗어나면 저장한 값을 지운다. 다음 의뢰는 처음부터 시작한다
+  useEffect(() => () => sessionStorage.removeItem(STORAGE_KEY), []);
 
   // 의뢰서 보내기: 문장에서 품목을 뽑는다. 품목이 바뀌면 출입 조건을 새 추천값으로 채운다
   const submitText = useCallback(() => {
