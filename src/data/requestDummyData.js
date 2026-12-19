@@ -23,3 +23,19 @@ export const SUGGESTED_CONDITIONS = {
     { id: "excluded-4", label: "드라이클리닝만 가능", isSelected: false },
   ],
 };
+
+// 심사 결과
+// TODO(API): 심사 결과 조회 API 연동 시 더미 데이터 교체
+
+// 결과 화면 전환값: true면 도착 지원서, false면 통과 0건
+export const DUMMY_REVIEW_HAS_PASSED = true;
+
+// 심사를 통과한 지원서 id (applicationDummyData.js의 APPLICATIONS)
+export const PASSED_APPLICATION_IDS = DUMMY_REVIEW_HAS_PASSED ? [1, 2] : [];
+
+// 돌려보낸 이유와 건수
+export const REJECTED_REASONS = [
+  { id: "reason-1", label: "21만 원을 넘는 상품", count: 5 },
+  { id: "reason-2", label: "집에서 물세탁할 수 없는 상품", count: 3 },
+  { id: "reason-3", label: "큰 로고가 있는 상품", count: 2 },
+];
