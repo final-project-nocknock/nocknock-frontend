@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 
 import AppLayout from "./layouts/AppLayout";
+import RequestLayout from "./layouts/RequestLayout";
 import ApplicationPage from "./pages/application/ApplicationPage";
 import ProductPage from "./pages/application/ProductPage";
 import NotFoundPage from "./pages/error/NotFoundPage";
@@ -28,18 +29,23 @@ const router = createBrowserRouter([
       { path: "/signup", element: <SignupPage /> },
       { path: "/onboarding", element: <OnboardingPage /> },
 
-      // 의뢰 만들기
-      { path: "/request/new", element: <RequestNewPage /> },
-      { path: "/request/confirm", element: <RequestConfirmPage /> },
-      // 출입 조건: 새 의뢰 / 기존 의뢰 수정
-      { path: "/request/conditions", element: <RequestConditionsPage /> },
+      // 의뢰 만들기: 화면 사이에서 의뢰 입력값을 함께 쓴다 (주소에는 영향 없음)
       {
-        path: "/request/:requestId/conditions",
-        element: <RequestConditionsPage />,
+        element: <RequestLayout />,
+        children: [
+          { path: "/request/new", element: <RequestNewPage /> },
+          { path: "/request/confirm", element: <RequestConfirmPage /> },
+          // 출입 조건: 새 의뢰 / 기존 의뢰 수정
+          { path: "/request/conditions", element: <RequestConditionsPage /> },
+          {
+            path: "/request/:requestId/conditions",
+            element: <RequestConditionsPage />,
+          },
+          { path: "/request/review", element: <RequestReviewPage /> },
+          { path: "/request/empty", element: <RequestEmptyPage /> },
+          { path: "/request/arrival", element: <RequestArrivalPage /> },
+        ],
       },
-      { path: "/request/review", element: <RequestReviewPage /> },
-      { path: "/request/empty", element: <RequestEmptyPage /> },
-      { path: "/request/arrival", element: <RequestArrivalPage /> },
 
       // 홈, 결정하기 (임시 경로, 작업하면서 수정)
       { path: "/home", element: <HomePage /> },
