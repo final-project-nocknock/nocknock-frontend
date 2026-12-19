@@ -7,6 +7,7 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import Chip from "../../components/button/Chip";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
+import AuthForm from "../../components/form/AuthForm";
 import Header from "../../components/header/Header";
 import CommonInput from "../../components/input/CommonInput";
 import ChecklistRow from "../../components/list/ChecklistRow";
@@ -378,6 +379,22 @@ export default function StyleGuidePage() {
             </Chip>
             <Chip size="medium">통학 백팩</Chip>
           </ChipList>
+        </Row>
+      </Section>
+
+      <Section>
+        <SectionName>로그인·가입 폼 (AuthForm)</SectionName>
+        <Row>
+          <Value>
+            두 칸을 채우면 버튼 활성화. 이메일 형식이 틀리면 안내, 맞으면 알림
+          </Value>
+          <FullWidth>
+            <AuthForm
+              title={"어느 분이신지\n확인하겠습니다."}
+              submitLabel="로그인하기"
+              onSubmit={({ email }) => alert(`${email} 확인`)}
+            />
+          </FullWidth>
         </Row>
       </Section>
     </Page>
