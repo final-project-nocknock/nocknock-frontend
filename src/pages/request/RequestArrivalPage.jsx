@@ -6,23 +6,28 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
-import { APPLICATIONS } from "../../data/applicationDummyData";
 import { PASSED_APPLICATION_IDS } from "../../data/requestDummyData";
+import useApplications from "../../hooks/useApplications";
 import useRequestDraft from "../../hooks/useRequestDraft";
 
 // 도착 지원서: 심사를 통과한 광고 지원서를 보여준다
 export default function RequestArrivalPage() {
   const navigate = useNavigate();
   const { item } = useRequestDraft();
+  const { applications: allApplications } = useApplications();
 
   // 의뢰서를 보내기 전이면 (새로고침 등으로 값이 없을 때) 의뢰 접수로 보낸다
   // TODO(API): 의뢰 id로 심사 결과를 조회하면 새로고침해도 이 화면을 보여줄 수 있다
   if (!item) return <Navigate to="/request/new" replace />;
 
   // TODO(API): 심사 결과 조회 API 연동 시 더미 데이터 교체
-  const applications = APPLICATIONS.filter((application) =>
-    PASSED_APPLICATION_IDS.includes(application.id),
+  const applications = allApplications.filter(
+    ({ id, status }) =>
+      PASSED_APPLICATION_IDS.includes(id) && status === "waiting",
   );
+  if (applications.length === 0) {
+    return <Navigate to="/request/empty" replace />;
+  }
 
   const goHome = () => navigate("/home", { replace: true });
 
