@@ -1,4 +1,200 @@
-// TODO: 레이아웃 확인용 빈 페이지 (담당자가 실제 화면으로 구현)
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import styled from "styled-components";
+
+import BottomActionBar from "../../components/bar/BottomActionBar";
+import CommonButton from "../../components/button/CommonButton";
+import ApplicationCard from "../../components/card/ApplicationCard";
+import Header from "../../components/header/Header";
+import ModalBase from "../../components/modal/ModalBase";
+import { APPLICATIONS } from "../../data/applicationDummyData";
+import { OPEN_REQUESTS } from "../../data/homeDummyData";
+import RequestMenuSheet from "./RequestMenuSheet";
+import RequestRow from "./RequestRow";
+
+// 광고 "한 건", "두 건"처럼 읽는다. 열 건이 넘으면 숫자로 쓴다
+const COUNT_WORDS = [
+  "한",
+  "두",
+  "세",
+  "네",
+  "다섯",
+  "여섯",
+  "일곱",
+  "여덟",
+  "아홉",
+  "열",
+];
+
+const getCountText = (count) =>
+  count <= COUNT_WORDS.length ? `${COUNT_WORDS[count - 1]} 건` : `${count}건`;
+
+// 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
-  return <main>홈</main>;
+  const navigate = useNavigate();
+
+  // TODO(API): 대기 중인 지원서, 열린 의뢰 목록 조회 API 연동 시 더미 데이터 교체
+  const [applications, setApplications] = useState(APPLICATIONS);
+  const [requests, setRequests] = useState(OPEN_REQUESTS);
+
+  // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
+  const [menuRequest, setMenuRequest] = useState(null);
+  const [finishingRequest, setFinishingRequest] = useState(null);
+
+  const hasApplications = applications.length > 0;
+
+  // TODO(API): 로그인 토큰 지우기
+  // 뒤로가기로 홈에 돌아오지 않게 기록을 바꾼다
+  const handleLogout = () => navigate("/", { replace: true });
+
+  const openFinishModal = () => {
+    setFinishingRequest(menuRequest);
+    setMenuRequest(null);
+  };
+
+  // 의뢰를 마치면 품목과 함께 그 의뢰로 도착해 있던 지원서도 사라진다
+  // TODO(API): 의뢰 마치기 API 연동
+  const handleFinish = () => {
+    const { id } = finishingRequest;
+    setRequests((prev) => prev.filter((request) => request.id !== id));
+    setApplications((prev) =>
+      prev.filter((application) => application.requestId !== id),
+    );
+    setFinishingRequest(null);
+  };
+
+  return (
+    <>
+      <Header variant="logo" onLogout={handleLogout} />
+
+      <Main>
+        <Title>
+          {hasApplications
+            ? `광고 ${getCountText(applications.length)}을\n문 앞에 두었습니다.`
+            : "무엇을\n찾아드릴까요?"}
+        </Title>
+
+        {hasApplications ? (
+          <Cards>
+            {applications.map(({ id, brand, name, price, image }) => (
+              <li key={id}>
+                <ApplicationCard
+                  to={`/applications/${id}`}
+                  brand={brand}
+                  name={name}
+                  price={price}
+                  image={image}
+                />
+              </li>
+            ))}
+          </Cards>
+        ) : (
+          <Description>
+            정해 주신 기준에 맞는 광고만 문 앞에 두겠습니다.
+          </Description>
+        )}
+
+        <RequestSection $hasCards={hasApplications}>
+          <SectionTitle>광고 받을 품목</SectionTitle>
+          {requests.length > 0 ? (
+            <Requests>
+              {requests.map((request) => (
+                <RequestRow
+                  key={request.id}
+                  item={request.item}
+                  summary={request.summary}
+                  onClick={() => setMenuRequest(request)}
+                />
+              ))}
+            </Requests>
+          ) : (
+            <EmptyText>아직 의뢰하신 품목이 없습니다.</EmptyText>
+          )}
+        </RequestSection>
+      </Main>
+
+      <BottomActionBar>
+        <CommonButton onClick={() => navigate("/request/new")}>
+          집사에게 의뢰하기
+        </CommonButton>
+      </BottomActionBar>
+
+      {menuRequest && (
+        <RequestMenuSheet
+          item={menuRequest.item}
+          onClose={() => setMenuRequest(null)}
+          onFinish={openFinishModal}
+          onEditConditions={() =>
+            navigate(`/request/${menuRequest.id}/conditions`)
+          }
+        />
+      )}
+
+      {finishingRequest && (
+        <ModalBase
+          title={`${finishingRequest.item} 의뢰를\n마칠까요?`}
+          description="앞으로 이 품목의 광고는 받지 않겠습니다."
+          onClose={() => setFinishingRequest(null)}
+        >
+          <CommonButton
+            variant="secondary"
+            onClick={() => setFinishingRequest(null)}
+          >
+            계속하기
+          </CommonButton>
+          <CommonButton onClick={handleFinish}>마치기</CommonButton>
+        </ModalBase>
+      )}
+    </>
+  );
 }
+
+const Main = styled.main`
+  padding: 45px ${({ theme }) => theme.layout.sidePadding} 40px;
+`;
+
+const Title = styled.h1`
+  ${({ theme }) => theme.typography.title}
+  color: ${({ theme }) => theme.colors.ink};
+  white-space: pre-line;
+`;
+
+const Description = styled.p`
+  ${({ theme }) => theme.typography.body14}
+  margin-top: 12px;
+  color: ${({ theme }) => theme.colors.body};
+  line-height: 23px;
+`;
+
+const Cards = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 38px;
+`;
+
+const RequestSection = styled.section`
+  margin-top: ${({ $hasCards }) => ($hasCards ? "28px" : "38px")};
+`;
+
+const SectionTitle = styled.h2`
+  padding-bottom: 12px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.ink};
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 19px;
+  letter-spacing: -0.4px;
+`;
+
+// 줄마다 위아래 여백이 5px 있어 구분선과의 간격은 12px이 된다
+const Requests = styled.ul`
+  padding-top: 7px;
+`;
+
+const EmptyText = styled.p`
+  ${({ theme }) => theme.typography.body14}
+  margin-top: 12px;
+  color: ${({ theme }) => theme.colors.body};
+  line-height: 23px;
+`;
