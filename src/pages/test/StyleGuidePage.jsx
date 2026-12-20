@@ -13,6 +13,8 @@ import CommonInput from "../../components/input/CommonInput";
 import ChecklistRow from "../../components/list/ChecklistRow";
 import Wordmark from "../../components/logo/Wordmark";
 import ModalBase from "../../components/modal/ModalBase";
+import Toast from "../../components/toast/Toast";
+import useToast from "../../hooks/useToast";
 import formatNumber from "../../utils/formatNumber";
 
 // 에셋 확인용: assets/images 아래 이미지를 자동으로 모은다
@@ -65,6 +67,7 @@ const CHIP_SAMPLES = [
 
 export default function StyleGuidePage() {
   const theme = useTheme();
+  const { showToast } = useToast();
   const assets = Object.entries(assetImages);
   const [openModal, setOpenModal] = useState(null);
   const [email, setEmail] = useState("");
@@ -397,6 +400,22 @@ export default function StyleGuidePage() {
           </FullWidth>
         </Row>
       </Section>
+
+      <Section>
+        <SectionName>안내 (Toast)</SectionName>
+        <CommonButton
+          variant="secondary"
+          onClick={() =>
+            showToast(
+              "하프문 후드 다운을 돌려보냈습니다.\n같은 상품은 다시 올리지 않겠습니다.",
+            )
+          }
+        >
+          안내 띄우기
+        </CommonButton>
+      </Section>
+
+      <Toast />
     </Page>
   );
 }
