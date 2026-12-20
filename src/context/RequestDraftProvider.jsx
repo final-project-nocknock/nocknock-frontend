@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { OPEN_REQUESTS } from "../data/homeDummyData";
 import { DUMMY_ITEM, SUGGESTED_CONDITIONS } from "../data/requestDummyData";
+import useApplications from "../hooks/useApplications";
 import RequestDraftContext from "./RequestDraftContext";
 
 // 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
@@ -34,6 +34,7 @@ const readSavedDraft = () => {
 // text: 의뢰 문장, item: 문장에서 뽑은 품목 (비어 있으면 아직 의뢰서를 보내지 않은 것)
 // conditions: { budget, required, excluded } 출입 조건. type은 "required" / "excluded"
 export default function RequestDraftProvider({ children }) {
+  const { requests } = useApplications();
   const [savedDraft] = useState(readSavedDraft);
   const [text, setText] = useState(savedDraft?.text ?? "");
   const [item, setItem] = useState(savedDraft?.item ?? "");
@@ -62,13 +63,13 @@ export default function RequestDraftProvider({ children }) {
   // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다. 없는 의뢰면 false를 돌려준다
   const loadRequest = useCallback((requestId) => {
     // TODO(API): 의뢰 조회 API 연동 (requestId로 문장·품목·조건 불러오기)
-    const request = OPEN_REQUESTS.find(({ id }) => String(id) === requestId);
+    const request = requests.find(({ id }) => String(id) === requestId);
     if (!request) return false;
 
     setItem(request.item);
     setConditions(createConditions(request.conditions));
     return true;
-  }, []);
+  }, [requests]);
 
   const setBudget = useCallback((budget) => {
     setConditions((prev) => ({ ...prev, budget }));

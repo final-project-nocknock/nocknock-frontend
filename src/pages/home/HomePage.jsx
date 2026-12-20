@@ -7,8 +7,8 @@ import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
 import ModalBase from "../../components/modal/ModalBase";
-import { APPLICATIONS } from "../../data/applicationDummyData";
-import { OPEN_REQUESTS } from "../../data/homeDummyData";
+import useApplications from "../../hooks/useApplications";
+import formatBudget from "../../utils/formatBudget";
 import RequestMenuSheet from "./RequestMenuSheet";
 import RequestRow from "./RequestRow";
 
@@ -32,16 +32,16 @@ const getCountText = (count) =>
 // 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
   const navigate = useNavigate();
-
-  // TODO(API): 대기 중인 지원서, 열린 의뢰 목록 조회 API 연동 시 더미 데이터 교체
-  const [applications, setApplications] = useState(APPLICATIONS);
-  const [requests, setRequests] = useState(OPEN_REQUESTS);
+  const { applications, requests, finishRequest } = useApplications();
 
   // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
   const [menuRequest, setMenuRequest] = useState(null);
   const [finishingRequest, setFinishingRequest] = useState(null);
 
-  const hasApplications = applications.length > 0;
+  const waitingApplications = applications.filter(
+    ({ status }) => status === "waiting",
+  );
+  const hasApplications = waitingApplications.length > 0;
 
   // TODO(API): 로그인 토큰 지우기
   // 뒤로가기로 홈에 돌아오지 않게 기록을 바꾼다
@@ -55,11 +55,7 @@ export default function HomePage() {
   // 의뢰를 마치면 품목과 함께 그 의뢰로 도착해 있던 지원서도 사라진다
   // TODO(API): 의뢰 마치기 API 연동
   const handleFinish = () => {
-    const { id } = finishingRequest;
-    setRequests((prev) => prev.filter((request) => request.id !== id));
-    setApplications((prev) =>
-      prev.filter((application) => application.requestId !== id),
-    );
+    finishRequest(finishingRequest.id);
     setFinishingRequest(null);
   };
 
@@ -70,13 +66,13 @@ export default function HomePage() {
       <Main>
         <Title>
           {hasApplications
-            ? `광고 ${getCountText(applications.length)}을\n문 앞에 두었습니다.`
+            ? `광고 ${getCountText(waitingApplications.length)}을\n문 앞에 두었습니다.`
             : "무엇을\n찾아드릴까요?"}
         </Title>
 
         {hasApplications ? (
           <Cards>
-            {applications.map(({ id, brand, name, price, image }) => (
+            {waitingApplications.map(({ id, brand, name, price, image }) => (
               <li key={id}>
                 <ApplicationCard
                   to={`/applications/${id}`}
@@ -102,7 +98,7 @@ export default function HomePage() {
                 <RequestRow
                   key={request.id}
                   item={request.item}
-                  summary={request.summary}
+                  summary={`${formatBudget(request.conditions.budget)} 이하, ${request.summaryCondition}`}
                   onClick={() => setMenuRequest(request)}
                 />
               ))}
