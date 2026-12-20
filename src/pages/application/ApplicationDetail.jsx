@@ -1,17 +1,25 @@
+import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import BottomActionBar from "../../components/bar/BottomActionBar";
+import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import ChecklistRow from "../../components/list/ChecklistRow";
 import useApplications from "../../hooks/useApplications";
 import useSwipe from "../../hooks/useSwipe";
+import useToast from "../../hooks/useToast";
 import PageDots from "./PageDots";
 import ProductSummary from "./ProductSummary";
 
 // 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
 export default function ApplicationDetail({ application }) {
   const navigate = useNavigate();
-  const { applications } = useApplications();
+  const { applications, decideApplication } = useApplications();
+  const { showToast } = useToast();
+
+  // 결정한 뒤 다음 화면으로 넘어가기 전까지 이 화면을 그대로 둔다
+  const [isDecided, setIsDecided] = useState(false);
 
   const { id, requestId, brand, name, color, price, image, checks, status } =
     application;
@@ -35,7 +43,18 @@ export default function ApplicationDetail({ application }) {
   });
 
   // 이미 결정한 지원서는 다시 열지 않는다
-  if (status !== "waiting") return <Navigate to="/home" replace />;
+  if (status !== "waiting" && !isDecided) {
+    return <Navigate to="/home" replace />;
+  }
+
+  // 들여보내기. 기록을 바꿔서 상품 상세에서 뒤로가기를 누르면 홈으로 간다
+  // TODO(API): 들여보내기 API 연동
+  const handleAdmit = () => {
+    setIsDecided(true);
+    decideApplication(id, "admitted");
+    showToast(`${brand}의 광고를 들였습니다.`);
+    navigate(`/applications/${id}/product`, { replace: true });
+  };
 
   return (
     <>
@@ -72,6 +91,10 @@ export default function ApplicationDetail({ application }) {
           />
         )}
       </Main>
+
+      <BottomActionBar>
+        <CommonButton onClick={handleAdmit}>들여보내기</CommonButton>
+      </BottomActionBar>
     </>
   );
 }
