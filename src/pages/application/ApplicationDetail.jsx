@@ -6,11 +6,14 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import ChecklistRow from "../../components/list/ChecklistRow";
+import Toast from "../../components/toast/Toast";
 import useApplications from "../../hooks/useApplications";
 import useSwipe from "../../hooks/useSwipe";
 import useToast from "../../hooks/useToast";
+import withParticle from "../../utils/withParticle";
 import PageDots from "./PageDots";
 import ProductSummary from "./ProductSummary";
+import ReturnReasonSheet from "./ReturnReasonSheet";
 
 // 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
 export default function ApplicationDetail({ application }) {
@@ -20,6 +23,7 @@ export default function ApplicationDetail({ application }) {
 
   // 결정한 뒤 다음 화면으로 넘어가기 전까지 이 화면을 그대로 둔다
   const [isDecided, setIsDecided] = useState(false);
+  const [isReasonOpen, setIsReasonOpen] = useState(false);
 
   const { id, requestId, brand, name, color, price, image, checks, status } =
     application;
@@ -54,6 +58,28 @@ export default function ApplicationDetail({ application }) {
     decideApplication(id, "admitted");
     showToast(`${brand}의 광고를 들였습니다.`);
     navigate(`/applications/${id}/product`, { replace: true });
+  };
+
+  // 안내를 띄우고 이 의뢰의 다음 지원서로 간다. 남은 지원서가 없으면 홈으로 간다
+  const leave = (message) => {
+    const target = next ?? previous;
+    showToast(message);
+    navigate(target ? `/applications/${target.id}` : "/home", {
+      replace: true,
+    });
+  };
+
+  const leaveReturned = () =>
+    leave(
+      `${withParticle(name, "을")} 돌려보냈습니다.\n같은 상품은 다시 올리지 않겠습니다.`,
+    );
+
+  // TODO(API): 돌려보내기 API 연동 (고른 이유와 메모 보내기)
+  const handleReturn = () => {
+    setIsDecided(true);
+    setIsReasonOpen(false);
+    decideApplication(id, "returned");
+    leaveReturned();
   };
 
   return (
@@ -92,9 +118,21 @@ export default function ApplicationDetail({ application }) {
         )}
       </Main>
 
+      <Toast hasActionBar />
+
       <BottomActionBar>
+        <CommonButton variant="secondary" onClick={() => setIsReasonOpen(true)}>
+          돌려보내기
+        </CommonButton>
         <CommonButton onClick={handleAdmit}>들여보내기</CommonButton>
       </BottomActionBar>
+
+      {isReasonOpen && (
+        <ReturnReasonSheet
+          onClose={() => setIsReasonOpen(false)}
+          onSubmit={handleReturn}
+        />
+      )}
     </>
   );
 }

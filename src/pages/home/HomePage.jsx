@@ -7,6 +7,7 @@ import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
 import ModalBase from "../../components/modal/ModalBase";
+import Toast from "../../components/toast/Toast";
 import useApplications from "../../hooks/useApplications";
 import formatBudget from "../../utils/formatBudget";
 import RequestMenuSheet from "./RequestMenuSheet";
@@ -108,6 +109,8 @@ export default function HomePage() {
           )}
         </RequestSection>
       </Main>
+
+      <Toast hasActionBar />
 
       <BottomActionBar>
         <CommonButton onClick={() => navigate("/request/new")}>
