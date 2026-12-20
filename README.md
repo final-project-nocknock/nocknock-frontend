@@ -133,7 +133,8 @@ const Main = styled.main`
 | 컴포넌트 | 용도 | 주요 props |
 | --- | --- | --- |
 | `modal/ModalBase` | 가운데 모달 (제목, 설명, 버튼) | `title`, `description`, `onClose`, `closeOnOverlayClick` |
-| `modal/ModalOverlay` | 모달 뒤 어두운 배경. 바텀시트를 만들 때 사용 | `align`, `onClose`, `closeOnOverlayClick` |
+| `modal/BottomSheet` | 화면 아래에서 뜨는 창 (제목, 설명, 내용, 버튼) | `title`, `description`, `actions`, `onClose` |
+| `modal/ModalOverlay` | 모달 뒤 어두운 배경. 모양이 다른 창을 만들 때 사용 | `align`, `onClose`, `closeOnOverlayClick` |
 | `toast/Toast` | 화면 아래에 잠깐 뜨는 안내. `useToast`의 `showToast("문구")`로 띄움 | `hasActionBar` |
 | `card/ApplicationCard` | 광고 지원서 카드 | `to`, `brand`, `name`, `price`, `image` |
 | `list/ChecklistRow` | 조건 + 결과 한 줄 | `label`, `value`, `isUnverified`, `hideDivider` |

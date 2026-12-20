@@ -12,6 +12,7 @@ import Header from "../../components/header/Header";
 import CommonInput from "../../components/input/CommonInput";
 import ChecklistRow from "../../components/list/ChecklistRow";
 import Wordmark from "../../components/logo/Wordmark";
+import BottomSheet from "../../components/modal/BottomSheet";
 import ModalBase from "../../components/modal/ModalBase";
 import Toast from "../../components/toast/Toast";
 import useToast from "../../hooks/useToast";
@@ -399,6 +400,29 @@ export default function StyleGuidePage() {
             />
           </FullWidth>
         </Row>
+      </Section>
+
+      <Section>
+        <SectionName>바텀시트 (BottomSheet)</SectionName>
+        <CommonButton variant="secondary" onClick={() => setOpenModal("sheet")}>
+          품목 메뉴 열기
+        </CommonButton>
+
+        {openModal === "sheet" && (
+          <BottomSheet
+            title="숏패딩 의뢰를 어떻게 할까요?"
+            description="조건을 고치시면 새 기준으로 다시 심사하겠습니다."
+            onClose={closeModal}
+            actions={
+              <>
+                <CommonButton variant="secondary" onClick={closeModal}>
+                  의뢰 마치기
+                </CommonButton>
+                <CommonButton onClick={closeModal}>조건 수정하기</CommonButton>
+              </>
+            }
+          />
+        )}
       </Section>
 
       <Section>
