@@ -1,0 +1,89 @@
+import { Navigate, useNavigate } from "react-router-dom";
+import styled from "styled-components";
+
+import Header from "../../components/header/Header";
+import ChecklistRow from "../../components/list/ChecklistRow";
+import useApplications from "../../hooks/useApplications";
+import useSwipe from "../../hooks/useSwipe";
+import PageDots from "./PageDots";
+import ProductSummary from "./ProductSummary";
+
+// 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
+export default function ApplicationDetail({ application }) {
+  const navigate = useNavigate();
+  const { applications } = useApplications();
+
+  const { id, requestId, brand, name, color, price, image, checks, status } =
+    application;
+
+  // 같은 의뢰로 도착해 결정을 기다리는 지원서 (지금 보는 것 포함)
+  const siblings = applications.filter(
+    (v) => v.requestId === requestId && (v.status === "waiting" || v.id === id),
+  );
+  const currentIndex = siblings.findIndex((v) => v.id === id);
+  const previous = siblings[currentIndex - 1];
+  const next = siblings[currentIndex + 1];
+
+  // 지원서끼리 넘길 때는 기록을 쌓지 않는다. 뒤로가기를 누르면 홈으로 간다
+  const openApplication = (target) => {
+    if (target) navigate(`/applications/${target.id}`, { replace: true });
+  };
+
+  const swipeHandlers = useSwipe({
+    onSwipeLeft: () => openApplication(next),
+    onSwipeRight: () => openApplication(previous),
+  });
+
+  // 이미 결정한 지원서는 다시 열지 않는다
+  if (status !== "waiting") return <Navigate to="/home" replace />;
+
+  return (
+    <>
+      <Header variant="back" title="광고 지원서" />
+
+      <Main {...swipeHandlers}>
+        <ProductSummary
+          to={`/applications/${id}/product`}
+          brand={brand}
+          name={name}
+          color={color}
+          price={price}
+          image={image}
+        />
+
+        <SectionTitle>의뢰 조건 확인</SectionTitle>
+        <ul>
+          {checks.map(({ label, value, isUnverified }, index) => (
+            <ChecklistRow
+              key={label}
+              label={label}
+              value={value}
+              isUnverified={isUnverified}
+              hideDivider={index === checks.length - 1}
+            />
+          ))}
+        </ul>
+
+        {siblings.length > 1 && (
+          <PageDots
+            count={siblings.length}
+            currentIndex={currentIndex}
+            onSelect={(index) => openApplication(siblings[index])}
+          />
+        )}
+      </Main>
+    </>
+  );
+}
+
+// 세로 스크롤만 브라우저에 맡기고 좌우로 넘기기는 useSwipe가 처리한다
+const Main = styled.main`
+  padding: 37px ${({ theme }) => theme.layout.sidePadding} 40px;
+  touch-action: pan-y;
+`;
+
+const SectionTitle = styled.h2`
+  ${({ theme }) => theme.typography.sectionTitle}
+  margin: 18px 0 6px;
+  color: ${({ theme }) => theme.colors.ink};
+`;
