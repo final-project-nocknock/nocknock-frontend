@@ -6,24 +6,35 @@ import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import ChecklistRow from "../../components/list/ChecklistRow";
+import ModalBase from "../../components/modal/ModalBase";
 import Toast from "../../components/toast/Toast";
 import useApplications from "../../hooks/useApplications";
 import useSwipe from "../../hooks/useSwipe";
 import useToast from "../../hooks/useToast";
+import formatBudget from "../../utils/formatBudget";
+import formatNumber from "../../utils/formatNumber";
 import withParticle from "../../utils/withParticle";
 import PageDots from "./PageDots";
 import ProductSummary from "./ProductSummary";
 import ReturnReasonSheet from "./ReturnReasonSheet";
 
+const BUDGET_UNIT = 10000;
+
+// 상품 가격 바로 아래 만 원 단위: 198000 → 190000, 190000 → 180000
+const getLowerBudget = (price) =>
+  (Math.ceil(price / BUDGET_UNIT) - 1) * BUDGET_UNIT;
+
 // 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
 export default function ApplicationDetail({ application }) {
   const navigate = useNavigate();
-  const { applications, decideApplication } = useApplications();
+  const { applications, requests, decideApplication, changeBudget } =
+    useApplications();
   const { showToast } = useToast();
 
   // 결정한 뒤 다음 화면으로 넘어가기 전까지 이 화면을 그대로 둔다
   const [isDecided, setIsDecided] = useState(false);
   const [isReasonOpen, setIsReasonOpen] = useState(false);
+  const [isBudgetOpen, setIsBudgetOpen] = useState(false);
 
   const { id, requestId, brand, name, color, price, image, checks, status } =
     application;
@@ -74,12 +85,31 @@ export default function ApplicationDetail({ application }) {
       `${withParticle(name, "을")} 돌려보냈습니다.\n같은 상품은 다시 올리지 않겠습니다.`,
     );
 
+  // 가격이 이유일 때 제안할 예산. 지금 예산보다 낮아질 때만 묻는다
+  const request = requests.find((v) => v.id === requestId);
+  const lowerBudget = getLowerBudget(price);
+  const canLowerBudget =
+    lowerBudget > 0 && lowerBudget < request?.conditions.budget;
+
   // TODO(API): 돌려보내기 API 연동 (고른 이유와 메모 보내기)
-  const handleReturn = () => {
+  const handleReturn = ({ reasons }) => {
     setIsDecided(true);
     setIsReasonOpen(false);
     decideApplication(id, "returned");
-    leaveReturned();
+
+    if (reasons.includes("price") && canLowerBudget) {
+      setIsBudgetOpen(true);
+    } else {
+      leaveReturned();
+    }
+  };
+
+  // TODO(API): 기준 저장 API 연동
+  const handleLowerBudget = () => {
+    changeBudget(requestId, lowerBudget);
+    leave(
+      `${request.item} 예산을 ${formatBudget(lowerBudget)}으로 낮춰 두었습니다.`,
+    );
   };
 
   return (
@@ -132,6 +162,19 @@ export default function ApplicationDetail({ application }) {
           onClose={() => setIsReasonOpen(false)}
           onSubmit={handleReturn}
         />
+      )}
+
+      {isBudgetOpen && (
+        <ModalBase
+          title={`다음 ${withParticle(request.item, "은")} ${formatBudget(lowerBudget)}\n안에서 찾아볼까요?`}
+          description={`이번 ${withParticle(name, "은")} ${formatNumber(price)}원입니다.`}
+          onClose={leaveReturned}
+        >
+          <CommonButton variant="secondary" onClick={leaveReturned}>
+            유지하기
+          </CommonButton>
+          <CommonButton onClick={handleLowerBudget}>낮추기</CommonButton>
+        </ModalBase>
       )}
     </>
   );
