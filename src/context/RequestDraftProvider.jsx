@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { OPEN_REQUESTS } from "../data/homeDummyData";
 import { DUMMY_ITEM, SUGGESTED_CONDITIONS } from "../data/requestDummyData";
 import RequestDraftContext from "./RequestDraftContext";
 
-// 추천 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
-const createConditions = () => ({
-  budget: String(SUGGESTED_CONDITIONS.budget),
-  required: SUGGESTED_CONDITIONS.required.map((condition) => ({
+// 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
+const createConditions = (source) => ({
+  budget: String(source.budget),
+  required: source.required.map((condition) => ({
     ...condition,
   })),
-  excluded: SUGGESTED_CONDITIONS.excluded.map((condition) => ({
+  excluded: source.excluded.map((condition) => ({
     ...condition,
   })),
 });
@@ -55,14 +56,18 @@ export default function RequestDraftProvider({ children }) {
     if (nextItem === item) return;
 
     setItem(nextItem);
-    setConditions(createConditions());
+    setConditions(createConditions(SUGGESTED_CONDITIONS));
   }, [item]);
 
-  // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다
-  const loadRequest = useCallback(() => {
+  // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다. 없는 의뢰면 false를 돌려준다
+  const loadRequest = useCallback((requestId) => {
     // TODO(API): 의뢰 조회 API 연동 (requestId로 문장·품목·조건 불러오기)
-    setItem(DUMMY_ITEM);
-    setConditions(createConditions());
+    const request = OPEN_REQUESTS.find(({ id }) => String(id) === requestId);
+    if (!request) return false;
+
+    setItem(request.item);
+    setConditions(createConditions(request.conditions));
+    return true;
   }, []);
 
   const setBudget = useCallback((budget) => {

@@ -42,10 +42,11 @@ export default function RequestConditionsPage() {
   const budgetRef = useRef(null);
   const nextCaretRef = useRef(null);
 
-  // 기존 의뢰 수정이면 의뢰를 불러온다
+  // 기존 의뢰 수정이면 의뢰를 불러온다. 없는 의뢰면 홈으로 보낸다
   useEffect(() => {
-    if (requestId && !item) loadRequest(requestId);
-  }, [requestId, item, loadRequest]);
+    if (!requestId || item) return;
+    if (!loadRequest(requestId)) navigate("/home", { replace: true });
+  }, [requestId, item, loadRequest, navigate]);
 
   // 쉼표를 다시 붙이면 커서가 맨 뒤로 가므로, 고치던 자리로 되돌린다
   useLayoutEffect(() => {
@@ -84,7 +85,7 @@ export default function RequestConditionsPage() {
   };
 
   // TODO(API): 의뢰 생성 / 조건 수정 API 연동
-  // TODO: 기획 확정되면 수정 (기존 의뢰 수정일 때 버튼 문구와 이동할 화면)
+  // 기존 의뢰 수정이면 조건을 바꾸지 않았어도 다시 심사한다
   const handleSubmit = () => navigate("/request/review");
 
   return (
