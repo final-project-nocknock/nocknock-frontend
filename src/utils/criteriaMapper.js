@@ -33,8 +33,13 @@ export function toConditions(recommendedChips, criteria) {
         source: "CHIP",
       }));
 
+    // 추천 칩과 같은 문구는 추천 칩으로 보여준다 (같은 칩이 두 번 나오지 않게)
+    const chipLabels = chips.map(({ label }) => label);
     const customs = saved
-      .filter(({ source }) => source === "CUSTOM")
+      .filter(
+        ({ source, content }) =>
+          source === "CUSTOM" && !chipLabels.includes(content),
+      )
       .map(({ content }) => ({
         id: `custom-${content}`,
         label: content,
