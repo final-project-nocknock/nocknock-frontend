@@ -64,7 +64,7 @@ const Title = styled.h1`
 ## 📱 새 페이지 만드는 방법
 
 1. `src/pages/<도메인>/`에 페이지 파일을 만듭니다. 이미 있는 빈 페이지는 내용만 바꾸면 됩니다.
-2. `src/router.jsx`의 `children`에 경로를 추가합니다. 앱 화면 틀(최대 너비, 스크롤, 노치 여백)은 자동으로 적용됩니다.
+2. `src/router.jsx`의 `children`에 경로를 추가합니다. 앱 화면 틀(최대 너비, 스크롤, 노치 여백)은 자동으로 적용됩니다. 로그인이 필요한 화면은 `AuthRequiredLayout` 안에 넣습니다 (아래 "API 사용법" 참고).
 
 페이지는 `<Header />`, `<main>`, `<BottomActionBar />`를 감싸는 태그 없이 순서대로 반환합니다. 필요 없는 것은 빼도 됩니다.
 
@@ -164,6 +164,7 @@ const [isOpen, setIsOpen] = useState(false);
 
 - `onClose`를 넘기면 Esc와 배경 누르기로도 닫힙니다. 넘기지 않으면 안쪽 버튼으로만 닫힙니다.
 - 배경을 눌러도 닫히지 않게 하려면 `closeOnOverlayClick={false}`를 넣습니다.
+- 안드로이드 뒤로가기를 여러 번 누르면 브라우저가 모달을 강제로 닫습니다. 이때 할 일(열림 상태 끄기, 다른 화면으로 이동)은 `onDismiss`로 넘깁니다.
 - 바텀시트는 `ModalOverlay`로 감싸면 배경, 최대 너비, 스크롤 막기가 똑같이 적용됩니다. 홈 인디케이터 여백(`env(safe-area-inset-bottom)`)은 시트 안쪽에 넣어야 합니다.
 
 ```jsx
@@ -258,8 +259,31 @@ try {
 ### 로그인 토큰
 
 - 토큰은 `utils/authToken`의 `saveToken`, `getToken`, `clearToken`으로 다룹니다. 직접 `localStorage`를 쓰지 않습니다.
-- 로그인·가입 응답을 받으면 `saveToken(data.accessToken, data.expiresAt)`으로 저장합니다.
+- 가입·로그인은 `api/authApi`의 `signup`, `login`을 쓰면 토큰이 자동으로 저장됩니다.
 - 토큰이 만료됐거나 서버가 `COMMON401`을 주면, 토큰이 지워지고 `window`에 `auth:logout` 이벤트(`AUTH_LOGOUT_EVENT`)가 발생합니다. 로그인 실패(`AUTH401`)는 해당하지 않습니다.
+- 이 이벤트가 오면 `AppLayout`이 시작 화면(`/`)으로 보냅니다. 화면에서 따로 처리하지 않아도 됩니다.
+
+### 로그아웃
+
+```jsx
+import { logout } from "../../api/authApi";
+
+<Header variant="logo" onLogout={logout} />
+```
+
+- 서버 토큰을 폐기하고, 실패해도 저장한 토큰을 지운 뒤 시작 화면으로 보냅니다. 화면 이동을 따로 넣지 않습니다.
+
+### 로그인이 필요한 화면
+
+`src/router.jsx`에서 경로를 넣는 위치로 정합니다.
+
+| 위치 | 동작 | 지금 들어 있는 화면 |
+| --- | --- | --- |
+| `GuestOnlyLayout`의 `children` | 이미 로그인했으면 온보딩(온보딩 전) 또는 홈으로 보냄 | 시작, 로그인, 가입 |
+| `AuthRequiredLayout`의 `children` | 로그인 전이면 시작 화면으로 보냄 | 온보딩, 의뢰 만들기, 홈, 광고 지원서, 상품 상세 |
+| 둘 다 아님 | 누구나 들어감 | 스타일 가이드, 테스트, 없는 주소 |
+
+새 화면은 대부분 `AuthRequiredLayout`의 `children`에 넣습니다.
 
 ## 🎯 Git Convention
 
