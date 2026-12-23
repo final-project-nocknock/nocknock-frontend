@@ -1,17 +1,33 @@
-import { useLayoutEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
+
+import { AUTH_LOGOUT_EVENT } from "../api/client";
+
+// 로그인 전 화면. 로그아웃되어도 이 화면들에서는 이동하지 않는다
+const GUEST_PATHS = ["/", "/login", "/signup"];
 
 // 모든 페이지를 감싸는 앱 프레임
 // 페이지는 <Header />, <main>, <BottomActionBar />를 감싸는 태그 없이 순서대로 반환한다
 export default function AppLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const scrollAreaRef = useRef(null);
 
   // 화면을 이동하면 뒤로가기를 포함해 항상 맨 위부터 보여준다
   useLayoutEffect(() => {
     scrollAreaRef.current.scrollTop = 0;
   }, [pathname]);
+
+  // 로그아웃·토큰 만료(api/client의 이벤트)가 되면 시작 화면으로 보낸다
+  useEffect(() => {
+    const handleLogout = () => {
+      if (!GUEST_PATHS.includes(pathname)) navigate("/", { replace: true });
+    };
+
+    window.addEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+    return () => window.removeEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+  }, [pathname, navigate]);
 
   return (
     <Background>
