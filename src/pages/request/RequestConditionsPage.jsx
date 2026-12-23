@@ -7,7 +7,9 @@ import Chip from "../../components/button/Chip";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
 import CommonInput from "../../components/input/CommonInput";
+import Toast from "../../components/toast/Toast";
 import useRequestDraft from "../../hooks/useRequestDraft";
+import useToast from "../../hooks/useToast";
 import formatNumber from "../../utils/formatNumber";
 import ConditionSection from "./ConditionSection";
 
@@ -30,9 +32,11 @@ const getCaretAfterDigits = (formatted, digitCount) => {
 export default function RequestConditionsPage() {
   const navigate = useNavigate();
   const { requestId } = useParams();
+  const { showToast } = useToast();
   const {
     item,
     conditions,
+    loadConditions,
     loadRequest,
     setBudget,
     toggleCondition,
@@ -48,6 +52,32 @@ export default function RequestConditionsPage() {
     if (!loadRequest(requestId)) navigate("/home", { replace: true });
   }, [requestId, item, loadRequest, navigate]);
 
+  // 새 의뢰면 처음 들어올 때 추천 칩과 저장한 조건을 불러온다
+  // 이미 불러왔으면(의뢰 확인에서 다시 들어오거나 새로고침) 남은 입력값을 쓴다
+  // TODO(API): 홈에서 여는 조건 수정(requestId)은 의뢰 조회 API 연동 때 함께 처리
+  useEffect(() => {
+    if (requestId || !item || conditions) return undefined;
+
+    let ignore = false;
+    loadConditions().catch((error) => {
+      if (ignore) return;
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code === "COMMON401") return;
+
+      // 의뢰 확인으로 돌아가서 "의뢰하기"를 다시 누르게 한다
+      showToast(error.message);
+      if (window.history.state?.idx > 0) {
+        navigate(-1);
+      } else {
+        navigate("/request/confirm", { replace: true });
+      }
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, [requestId, item, conditions, loadConditions, showToast, navigate]);
+
   // 쉼표를 다시 붙이면 커서가 맨 뒤로 가므로, 고치던 자리로 되돌린다
   useLayoutEffect(() => {
     if (nextCaretRef.current === null) return;
@@ -61,6 +91,21 @@ export default function RequestConditionsPage() {
   if (!item) {
     // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
     return requestId ? null : <Navigate to="/request/new" replace />;
+  }
+
+  // 불러오는 동안은 제목만 보이고 버튼은 꺼 둔다
+  if (!conditions) {
+    return (
+      <>
+        <Header variant="back" title="출입 조건" />
+        <Main>
+          <Title>어떤 광고를 들일까요?</Title>
+        </Main>
+        <BottomActionBar>
+          <CommonButton disabled>심사 맡기기</CommonButton>
+        </BottomActionBar>
+      </>
+    );
   }
 
   const { budget, required, excluded } = conditions;
@@ -128,6 +173,8 @@ export default function RequestConditionsPage() {
           />
         </Sections>
       </Main>
+
+      <Toast hasActionBar />
 
       <BottomActionBar>
         <CommonButton disabled={!isBudgetFilled} onClick={handleSubmit}>

@@ -4,6 +4,7 @@ import styled from "styled-components";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
+import Toast from "../../components/toast/Toast";
 import useRequestDraft from "../../hooks/useRequestDraft";
 import withParticle from "../../utils/withParticle";
 import RequestSheet from "./RequestSheet";
@@ -25,6 +26,9 @@ export default function RequestConfirmPage() {
         <Description>{item} 광고만 받아 살펴보겠습니다.</Description>
         <RequestSheet text={text.trim()} item={item} />
       </Main>
+
+      {/* 출입 조건을 불러오지 못해 돌아왔을 때 안내 */}
+      <Toast hasActionBar />
 
       <BottomActionBar>
         {/* 의뢰 접수로 돌아가 문장을 고친다 (뒤로가기와 같음) */}
