@@ -4,13 +4,14 @@ import styled from "styled-components";
 const MAX_LENGTH = 20;
 
 // 조건 직접 입력 칸. 완료(Enter)를 누르거나 칸을 벗어나면 onAdd(조건 이름)를 부른다
+// onAdd가 false를 돌려주면(추가하지 못함) 입력한 글자를 지우지 않는다
 // label: 화면 읽기 프로그램용 이름 (예: "필수 조건 직접 입력")
 export default function CustomConditionInput({ label, onAdd }) {
   const [value, setValue] = useState("");
 
   const add = () => {
     const trimmed = value.trim();
-    if (trimmed) onAdd(trimmed);
+    if (trimmed && onAdd(trimmed) === false) return;
     setValue("");
   };
 

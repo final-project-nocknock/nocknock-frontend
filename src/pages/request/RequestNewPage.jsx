@@ -6,6 +6,7 @@ import requestTrayImage from "../../assets/images/photo/request-tray.webp";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
+import Toast from "../../components/toast/Toast";
 import useRequestDraft from "../../hooks/useRequestDraft";
 import RequestTextField from "./RequestTextField";
 
@@ -44,6 +45,9 @@ export default function RequestNewPage() {
           <Photo src={requestTrayImage} alt="" />
         </Content>
       </Main>
+
+      {/* 출입 조건을 저장하다 품목이 없어져 돌아왔을 때 안내 */}
+      <Toast hasActionBar />
 
       <BottomActionBar>
         <CommonButton disabled={!isFilled} onClick={handleSubmit}>

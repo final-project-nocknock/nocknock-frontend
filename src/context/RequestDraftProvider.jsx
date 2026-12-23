@@ -1,8 +1,44 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { DUMMY_ITEM, SUGGESTED_CONDITIONS } from "../data/requestDummyData";
+import { getCategories } from "../api/categoryApi";
+import { getCriteria, saveCriteria } from "../api/criteriaApi";
+import { DUMMY_ITEM } from "../data/requestDummyData";
 import useApplications from "../hooks/useApplications";
+import { toConditions, toCriteriaBody } from "../utils/criteriaMapper";
 import RequestDraftContext from "./RequestDraftContext";
+
+// 품목 목록에 의뢰한 품목이 없을 때 (client.js의 실패 모양에 맞춘다)
+const CATEGORY_NOT_FOUND_ERROR = {
+  status: 0,
+  code: null,
+  message: "잠시 후 다시 시도해 주세요.",
+  data: null,
+};
+
+// 출입 조건은 종류별로 5개까지 저장할 수 있다
+const MAX_SELECTED = 5;
+const TYPE_NAMES = { required: "필수", excluded: "제외" };
+const OTHER_TYPE = { required: "excluded", excluded: "required" };
+const DUPLICATE_MESSAGE = "같은 조건은 중복해서 저장할 수 없습니다.";
+
+const getLimitMessage = (type) =>
+  `${TYPE_NAMES[type]} 조건은 ${MAX_SELECTED}개까지 고를 수 있습니다.`;
+
+// 조건을 새로 선택할 수 있는지 본다. 안 되면 안내 문구를 돌려준다
+// 다른 종류에 같은 문구가 선택되어 있으면 서버가 저장을 거절한다
+const getSelectError = (conditions, type, label) => {
+  const isSelectedInOther = conditions[OTHER_TYPE[type]].some(
+    (condition) => condition.isSelected && condition.label === label,
+  );
+  if (isSelectedInOther) return DUPLICATE_MESSAGE;
+
+  const selectedCount = conditions[type].filter(
+    ({ isSelected }) => isSelected,
+  ).length;
+  if (selectedCount >= MAX_SELECTED) return getLimitMessage(type);
+
+  return null;
+};
 
 // 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
 const createConditions = (source) => ({
@@ -20,10 +56,8 @@ const STORAGE_KEY = "nocknock-request-draft";
 
 const readSavedDraft = () => {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    // 품목은 있는데 조건이 없으면 저장이 잘못된 것이라 버린다
-    if (!saved || (saved.item && !saved.conditions)) return null;
-    return saved;
+    // 품목은 있는데 조건이 없으면 불러오는 중에 새로고침한 것이라, 출입 조건 화면에서 다시 불러온다
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
   } catch {
     return null;
   }
@@ -32,33 +66,70 @@ const readSavedDraft = () => {
 // 의뢰 접수 → 의뢰 확인 → 출입 조건 → 심사에서 함께 쓰는 입력값
 // 의뢰 화면(RequestLayout)을 벗어나면 저장한 값까지 사라진다
 // text: 의뢰 문장, item: 문장에서 뽑은 품목 (비어 있으면 아직 의뢰서를 보내지 않은 것)
+// categoryId: 서버의 품목 id (출입 조건을 불러온 뒤에 생긴다)
 // conditions: { budget, required, excluded } 출입 조건. type은 "required" / "excluded"
+//   null이면 아직 불러오지 않은 것이다
 export default function RequestDraftProvider({ children }) {
   const { requests } = useApplications();
   const [savedDraft] = useState(readSavedDraft);
   const [text, setText] = useState(savedDraft?.text ?? "");
   const [item, setItem] = useState(savedDraft?.item ?? "");
+  const [categoryId, setCategoryId] = useState(savedDraft?.categoryId ?? null);
   const [conditions, setConditions] = useState(savedDraft?.conditions ?? null);
 
   useEffect(() => {
     sessionStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ text, item, conditions }),
+      JSON.stringify({ text, item, categoryId, conditions }),
     );
-  }, [text, item, conditions]);
+  }, [text, item, categoryId, conditions]);
 
   // 의뢰 화면을 벗어나면 저장한 값을 지운다. 다음 의뢰는 처음부터 시작한다
   useEffect(() => () => sessionStorage.removeItem(STORAGE_KEY), []);
 
-  // 의뢰서 보내기: 문장에서 품목을 뽑는다. 품목이 바뀌면 출입 조건을 새 추천값으로 채운다
+  // 의뢰서 보내기: 문장에서 품목을 뽑는다. 품목이 바뀌면 출입 조건을 비워서 다시 불러오게 한다
   const submitText = useCallback(() => {
-    // TODO(API): 의뢰 문장 분석 API 연동 (품목·조건 추천)
+    // TODO(API): 품목 판별 API 연동 시 교체
     const nextItem = DUMMY_ITEM;
     if (nextItem === item) return;
 
     setItem(nextItem);
-    setConditions(createConditions(SUGGESTED_CONDITIONS));
+    setCategoryId(null);
+    setConditions(null);
   }, [item]);
+
+  // 품목의 추천 칩과 저장한 출입 조건을 불러온다. 저장한 조건이 없으면 추천 칩만 보여준다
+  // 실패하면 client.js의 실패 모양 { status, code, message, data }로 reject한다
+  const loadConditions = useCallback(async () => {
+    const { categories } = await getCategories();
+    // TODO(API): 품목 판별 API 연동 시 교체 (판별 결과의 품목 id를 쓴다)
+    const category = categories.find(({ name }) => name === item);
+    if (!category) throw CATEGORY_NOT_FOUND_ERROR;
+
+    let criteria = null;
+    try {
+      criteria = await getCriteria(category.categoryId);
+    } catch (error) {
+      if (error.code !== "CRITERIA404") throw error;
+    }
+
+    setCategoryId(category.categoryId);
+    setConditions(toConditions(category.recommendedChips, criteria));
+  }, [item]);
+
+  // 선택한 출입 조건을 저장한다. 저장만으로 심사가 시작되지는 않는다
+  // 실패하면 client.js의 실패 모양으로 reject한다 (입력값은 그대로 남는다)
+  const saveConditions = useCallback(
+    () => saveCriteria(categoryId, toCriteriaBody(conditions)),
+    [categoryId, conditions],
+  );
+
+  // 품목을 비워서 의뢰 접수부터 다시 하게 한다 (서버에서 품목이 사라졌을 때). 의뢰 문장은 남긴다
+  const clearItem = useCallback(() => {
+    setItem("");
+    setCategoryId(null);
+    setConditions(null);
+  }, []);
 
   // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다. 없는 의뢰면 false를 돌려준다
   const loadRequest = useCallback((requestId) => {
@@ -75,43 +146,76 @@ export default function RequestDraftProvider({ children }) {
     setConditions((prev) => ({ ...prev, budget }));
   }, []);
 
-  const toggleCondition = useCallback((type, id) => {
-    setConditions((prev) => ({
-      ...prev,
-      [type]: prev[type].map((condition) =>
-        condition.id === id
-          ? { ...condition, isSelected: !condition.isSelected }
-          : condition,
-      ),
-    }));
-  }, []);
+  // 조건 선택을 켜고 끈다. 5개가 넘거나 중복이면 바꾸지 않고 안내 문구를 돌려준다 (성공은 null)
+  const toggleCondition = useCallback(
+    (type, id) => {
+      const target = conditions[type].find((condition) => condition.id === id);
+      if (!target) return null;
+
+      if (!target.isSelected) {
+        const error = getSelectError(conditions, type, target.label);
+        if (error) return error;
+      }
+
+      setConditions((prev) => ({
+        ...prev,
+        [type]: prev[type].map((condition) =>
+          condition.id === id
+            ? { ...condition, isSelected: !condition.isSelected }
+            : condition,
+        ),
+      }));
+      return null;
+    },
+    [conditions],
+  );
 
   // 직접 입력한 조건을 목록 끝에 선택된 상태로 추가한다. 같은 이름이 있으면 그 조건을 선택한다
-  const addCondition = useCallback((type, label) => {
-    setConditions((prev) => {
-      const list = prev[type];
-      const hasSame = list.some((condition) => condition.label === label);
+  // 5개가 넘거나 중복이면 추가하지 않고 안내 문구를 돌려준다 (성공은 null)
+  const addCondition = useCallback(
+    (type, label) => {
+      const same = conditions[type].find(
+        (condition) => condition.label === label,
+      );
+      if (same?.isSelected) return null;
 
-      return {
+      const error = getSelectError(conditions, type, label);
+      if (error) return error;
+
+      setConditions((prev) => ({
         ...prev,
-        [type]: hasSame
-          ? list.map((condition) =>
+        [type]: same
+          ? prev[type].map((condition) =>
               condition.label === label
                 ? { ...condition, isSelected: true }
                 : condition,
             )
-          : [...list, { id: `custom-${label}`, label, isSelected: true }],
-      };
-    });
-  }, []);
+          : [
+              ...prev[type],
+              {
+                id: `custom-${label}`,
+                label,
+                isSelected: true,
+                source: "CUSTOM",
+              },
+            ],
+      }));
+      return null;
+    },
+    [conditions],
+  );
 
   const value = useMemo(
     () => ({
       text,
       item,
+      categoryId,
       conditions,
       setText,
       submitText,
+      loadConditions,
+      saveConditions,
+      clearItem,
       loadRequest,
       setBudget,
       toggleCondition,
@@ -120,8 +224,12 @@ export default function RequestDraftProvider({ children }) {
     [
       text,
       item,
+      categoryId,
       conditions,
       submitText,
+      loadConditions,
+      saveConditions,
+      clearItem,
       loadRequest,
       setBudget,
       toggleCondition,

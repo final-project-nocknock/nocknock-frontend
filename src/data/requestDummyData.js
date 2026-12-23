@@ -1,11 +1,13 @@
 // 의뢰 만들기 더미 데이터
-// TODO(API): 의뢰 문장 분석(품목·조건 추천) API 연동 시 더미 데이터 교체
 
-// 의뢰 문장에서 뽑은 품목
+// 의뢰 문장에서 뽑은 품목. 출입 조건 화면은 이 이름으로 품목 목록 API에서 품목 id를 찾는다
+// TODO(API): 품목 판별 API 연동 시 교체
 export const DUMMY_ITEM = "숏패딩";
 
-// 품목에 맞춰 추천하는 출입 조건
-// budget: 예산 상한(원), isSelected: 처음부터 선택된 조건
+// 홈 더미 의뢰(homeDummyData.js)의 출입 조건
+// 새 의뢰의 출입 조건은 품목 목록·출입 조건 API에서 불러온다
+// budget: 예산 상한(원), isSelected: 선택된 조건
+// TODO(API): 의뢰 조회 API 연동 시 더미 데이터 교체
 export const SUGGESTED_CONDITIONS = {
   budget: 210000,
   required: [
