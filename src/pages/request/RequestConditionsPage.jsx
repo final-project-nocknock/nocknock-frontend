@@ -14,6 +14,7 @@ import formatNumber from "../../utils/formatNumber";
 import ConditionSection from "./ConditionSection";
 
 const MAX_BUDGET_DIGITS = 9; // 999,999,999원까지
+const MIN_BUDGET = 1000; // 서버가 1,000원보다 작은 예산은 저장하지 않는다
 
 // 쉼표가 붙은 글자에서 앞에서부터 digitCount번째 숫자 바로 뒤의 위치
 const getCaretAfterDigits = (formatted, digitCount) => {
@@ -109,7 +110,7 @@ export default function RequestConditionsPage() {
   }
 
   const { budget, required, excluded } = conditions;
-  const isBudgetFilled = Number(budget) > 0;
+  const isBudgetValid = Number(budget) >= MIN_BUDGET;
 
   const handleBudgetChange = (e) => {
     const { value, selectionStart } = e.target;
@@ -127,6 +128,21 @@ export default function RequestConditionsPage() {
       digitsBeforeCaret,
     );
     setBudget(digits);
+  };
+
+  // 5개가 넘거나 중복이면 안내만 하고 바꾸지 않는다
+  const handleToggle = (type, id) => {
+    const error = toggleCondition(type, id);
+    if (error) showToast(error);
+  };
+
+  // 추가하지 못하면 false를 돌려줘서 입력한 글자를 남긴다
+  const handleAdd = (type, label) => {
+    const error = addCondition(type, label);
+    if (!error) return true;
+
+    showToast(error);
+    return false;
   };
 
   // TODO(API): 의뢰 생성 / 조건 수정 API 연동
@@ -161,15 +177,15 @@ export default function RequestConditionsPage() {
           <ConditionSection
             title="필수 조건"
             conditions={required}
-            onToggle={(id) => toggleCondition("required", id)}
-            onAdd={(label) => addCondition("required", label)}
+            onToggle={(id) => handleToggle("required", id)}
+            onAdd={(label) => handleAdd("required", label)}
           />
 
           <ConditionSection
             title="제외 조건"
             conditions={excluded}
-            onToggle={(id) => toggleCondition("excluded", id)}
-            onAdd={(label) => addCondition("excluded", label)}
+            onToggle={(id) => handleToggle("excluded", id)}
+            onAdd={(label) => handleAdd("excluded", label)}
           />
         </Sections>
       </Main>
@@ -177,7 +193,7 @@ export default function RequestConditionsPage() {
       <Toast hasActionBar />
 
       <BottomActionBar>
-        <CommonButton disabled={!isBudgetFilled} onClick={handleSubmit}>
+        <CommonButton disabled={!isBudgetValid} onClick={handleSubmit}>
           심사 맡기기
         </CommonButton>
       </BottomActionBar>

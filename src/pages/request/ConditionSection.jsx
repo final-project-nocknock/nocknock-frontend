@@ -6,7 +6,7 @@ import CustomConditionInput from "./CustomConditionInput";
 
 // 출입 조건 한 묶음: 제목 + 조건 칩 목록 + 직접 입력
 // conditions: [{ id, label, isSelected }]
-// onToggle(id): 칩을 눌렀을 때, onAdd(label): 직접 입력을 마쳤을 때
+// onToggle(id): 칩을 눌렀을 때, onAdd(label): 직접 입력을 마쳤을 때 (false를 돌려주면 입력한 글자를 남긴다)
 export default function ConditionSection({
   title,
   conditions,

@@ -15,6 +15,31 @@ const CATEGORY_NOT_FOUND_ERROR = {
   data: null,
 };
 
+// 출입 조건은 종류별로 5개까지 저장할 수 있다
+const MAX_SELECTED = 5;
+const TYPE_NAMES = { required: "필수", excluded: "제외" };
+const OTHER_TYPE = { required: "excluded", excluded: "required" };
+const DUPLICATE_MESSAGE = "같은 조건은 중복해서 저장할 수 없습니다.";
+
+const getLimitMessage = (type) =>
+  `${TYPE_NAMES[type]} 조건은 ${MAX_SELECTED}개까지 고를 수 있습니다.`;
+
+// 조건을 새로 선택할 수 있는지 본다. 안 되면 안내 문구를 돌려준다
+// 다른 종류에 같은 문구가 선택되어 있으면 서버가 저장을 거절한다
+const getSelectError = (conditions, type, label) => {
+  const isSelectedInOther = conditions[OTHER_TYPE[type]].some(
+    (condition) => condition.isSelected && condition.label === label,
+  );
+  if (isSelectedInOther) return DUPLICATE_MESSAGE;
+
+  const selectedCount = conditions[type].filter(
+    ({ isSelected }) => isSelected,
+  ).length;
+  if (selectedCount >= MAX_SELECTED) return getLimitMessage(type);
+
+  return null;
+};
+
 // 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
 const createConditions = (source) => ({
   budget: String(source.budget),
@@ -107,35 +132,64 @@ export default function RequestDraftProvider({ children }) {
     setConditions((prev) => ({ ...prev, budget }));
   }, []);
 
-  const toggleCondition = useCallback((type, id) => {
-    setConditions((prev) => ({
-      ...prev,
-      [type]: prev[type].map((condition) =>
-        condition.id === id
-          ? { ...condition, isSelected: !condition.isSelected }
-          : condition,
-      ),
-    }));
-  }, []);
+  // 조건 선택을 켜고 끈다. 5개가 넘거나 중복이면 바꾸지 않고 안내 문구를 돌려준다 (성공은 null)
+  const toggleCondition = useCallback(
+    (type, id) => {
+      const target = conditions[type].find((condition) => condition.id === id);
+      if (!target) return null;
+
+      if (!target.isSelected) {
+        const error = getSelectError(conditions, type, target.label);
+        if (error) return error;
+      }
+
+      setConditions((prev) => ({
+        ...prev,
+        [type]: prev[type].map((condition) =>
+          condition.id === id
+            ? { ...condition, isSelected: !condition.isSelected }
+            : condition,
+        ),
+      }));
+      return null;
+    },
+    [conditions],
+  );
 
   // 직접 입력한 조건을 목록 끝에 선택된 상태로 추가한다. 같은 이름이 있으면 그 조건을 선택한다
-  const addCondition = useCallback((type, label) => {
-    setConditions((prev) => {
-      const list = prev[type];
-      const hasSame = list.some((condition) => condition.label === label);
+  // 5개가 넘거나 중복이면 추가하지 않고 안내 문구를 돌려준다 (성공은 null)
+  const addCondition = useCallback(
+    (type, label) => {
+      const same = conditions[type].find(
+        (condition) => condition.label === label,
+      );
+      if (same?.isSelected) return null;
 
-      return {
+      const error = getSelectError(conditions, type, label);
+      if (error) return error;
+
+      setConditions((prev) => ({
         ...prev,
-        [type]: hasSame
-          ? list.map((condition) =>
+        [type]: same
+          ? prev[type].map((condition) =>
               condition.label === label
                 ? { ...condition, isSelected: true }
                 : condition,
             )
-          : [...list, { id: `custom-${label}`, label, isSelected: true }],
-      };
-    });
-  }, []);
+          : [
+              ...prev[type],
+              {
+                id: `custom-${label}`,
+                label,
+                isSelected: true,
+                source: "CUSTOM",
+              },
+            ],
+      }));
+      return null;
+    },
+    [conditions],
+  );
 
   const value = useMemo(
     () => ({
