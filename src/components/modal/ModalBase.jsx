@@ -6,12 +6,13 @@ import ModalOverlay from "./ModalOverlay";
 // 화면 가운데에 뜨는 모달. 버튼은 children으로 넣는다 (2개면 같은 너비로 나란히)
 // 열고 닫는 상태는 부모가 관리한다: {isOpen && <ModalBase ... />}
 // title: 줄을 바꿀 때는 "\n"을 넣는다
-// onClose, closeOnOverlayClick: ModalOverlay 참고
+// onClose, closeOnOverlayClick, onDismiss: ModalOverlay 참고
 export default function ModalBase({
   title,
   description,
   onClose,
   closeOnOverlayClick,
+  onDismiss,
   children,
 }) {
   const titleId = useId();
@@ -21,6 +22,7 @@ export default function ModalBase({
     <ModalOverlay
       onClose={onClose}
       closeOnOverlayClick={closeOnOverlayClick}
+      onDismiss={onDismiss}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
     >
