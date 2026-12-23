@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
@@ -38,12 +38,15 @@ export default function RequestConditionsPage() {
     item,
     conditions,
     loadConditions,
+    saveConditions,
+    clearItem,
     loadRequest,
     setBudget,
     toggleCondition,
     addCondition,
   } = useRequestDraft();
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const budgetRef = useRef(null);
   const nextCaretRef = useRef(null);
 
@@ -145,9 +148,31 @@ export default function RequestConditionsPage() {
     return false;
   };
 
-  // TODO(API): 의뢰 생성 / 조건 수정 API 연동
-  // 기존 의뢰 수정이면 조건을 바꾸지 않았어도 다시 심사한다
-  const handleSubmit = () => navigate("/request/review");
+  // 새 의뢰: 출입 조건을 저장하고 심사로 간다
+  // TODO(API): 의뢰 등록 API 연동 (저장 뒤 의뢰 등록)
+  // TODO(API): 조건 수정 API 연동. 기존 의뢰 수정이면 조건을 바꾸지 않았어도 다시 심사한다
+  const handleSubmit = async () => {
+    if (requestId) {
+      navigate("/request/review");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await saveConditions();
+      navigate("/request/review");
+    } catch (error) {
+      setIsSubmitting(false);
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code === "COMMON401") return;
+
+      showToast(error.message);
+      // 품목이 사라졌으면 품목을 비워서 의뢰 접수로 보낸다 (위의 Navigate)
+      // 그 밖의 실패(조건 확인, 중복, 네트워크)는 입력값을 그대로 두고 다시 누르게 한다
+      if (error.code === "CATEGORY404") clearItem();
+    }
+  };
 
   return (
     <>
@@ -193,7 +218,7 @@ export default function RequestConditionsPage() {
       <Toast hasActionBar />
 
       <BottomActionBar>
-        <CommonButton disabled={!isBudgetValid} onClick={handleSubmit}>
+        <CommonButton disabled={!isBudgetValid || isSubmitting} onClick={handleSubmit}>
           심사 맡기기
         </CommonButton>
       </BottomActionBar>

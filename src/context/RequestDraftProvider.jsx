@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getCategories } from "../api/categoryApi";
-import { getCriteria } from "../api/criteriaApi";
+import { getCriteria, saveCriteria } from "../api/criteriaApi";
 import { DUMMY_ITEM } from "../data/requestDummyData";
 import useApplications from "../hooks/useApplications";
-import { toConditions } from "../utils/criteriaMapper";
+import { toConditions, toCriteriaBody } from "../utils/criteriaMapper";
 import RequestDraftContext from "./RequestDraftContext";
 
 // 품목 목록에 의뢰한 품목이 없을 때 (client.js의 실패 모양에 맞춘다)
@@ -117,6 +117,20 @@ export default function RequestDraftProvider({ children }) {
     setConditions(toConditions(category.recommendedChips, criteria));
   }, [item]);
 
+  // 선택한 출입 조건을 저장한다. 저장만으로 심사가 시작되지는 않는다
+  // 실패하면 client.js의 실패 모양으로 reject한다 (입력값은 그대로 남는다)
+  const saveConditions = useCallback(
+    () => saveCriteria(categoryId, toCriteriaBody(conditions)),
+    [categoryId, conditions],
+  );
+
+  // 품목을 비워서 의뢰 접수부터 다시 하게 한다 (서버에서 품목이 사라졌을 때). 의뢰 문장은 남긴다
+  const clearItem = useCallback(() => {
+    setItem("");
+    setCategoryId(null);
+    setConditions(null);
+  }, []);
+
   // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다. 없는 의뢰면 false를 돌려준다
   const loadRequest = useCallback((requestId) => {
     // TODO(API): 의뢰 조회 API 연동 (requestId로 문장·품목·조건 불러오기)
@@ -200,6 +214,8 @@ export default function RequestDraftProvider({ children }) {
       setText,
       submitText,
       loadConditions,
+      saveConditions,
+      clearItem,
       loadRequest,
       setBudget,
       toggleCondition,
@@ -212,6 +228,8 @@ export default function RequestDraftProvider({ children }) {
       conditions,
       submitText,
       loadConditions,
+      saveConditions,
+      clearItem,
       loadRequest,
       setBudget,
       toggleCondition,
