@@ -22,3 +22,8 @@ export function isTokenExpired() {
   const expiresAt = Date.parse(localStorage.getItem(EXPIRES_AT_KEY));
   return Number.isNaN(expiresAt) || Date.now() >= expiresAt;
 }
+
+// 로그인 상태: 토큰이 있고 만료 전이다
+export function hasValidToken() {
+  return Boolean(getToken()) && !isTokenExpired();
+}
