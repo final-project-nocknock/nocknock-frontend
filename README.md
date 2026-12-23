@@ -215,6 +215,52 @@ const [isOpen, setIsOpen] = useState(false);
 
 사진은 WebP로 변환하고, 너비는 1290px(최대 화면 너비의 3배)을 넘지 않게 줄여서 넣습니다.
 
+## 🔌 API 사용법
+
+`.env`에 `VITE_API_BASE_URL=https://nock-nock.duckdns.org`를 넣고 개발 서버를 다시 켭니다. 서버는 `http://localhost:5173`에서 오는 요청만 받으므로 포트를 바꾸지 않습니다.
+
+### 도메인별 API 파일
+
+`src/api/<도메인>Api.js`에 함수를 만들고 `client`로 요청합니다. 주소는 `/api/v1` 뒤부터 적습니다.
+
+```js
+// src/api/needApi.js
+import client from "./client";
+
+export const getNeed = (needId) => client.get(`/needs/${needId}`);
+
+export const createNeed = (body) => client.post("/needs", body);
+```
+
+- 토큰이 있으면 `Authorization: Bearer {토큰}` 헤더가 자동으로 붙습니다.
+- 응답은 서버 공통 형식 `{ success, code, message, data }` 중 `data`만 돌려줍니다.
+- 제한 시간은 15초입니다.
+
+### 화면에서 부르기
+
+```jsx
+try {
+  const need = await getNeed(needId);
+  setNeed(need);
+} catch (error) {
+  // error: { status, code, message, data }
+  if (error.code === "NEED409") {
+    navigate(`/request/${error.data.existingNeedId}/conditions`);
+    return;
+  }
+  showToast(error.message);
+}
+```
+
+- 실패하면 항상 `{ status, code, message, data }` 모양으로 옵니다. 화면 분기는 `code`(예: `NEED409`, `AUTH401`)로 합니다.
+- 서버 응답이 없으면(네트워크 오류, 시간 초과) `status`는 `0`, `code`는 `null`입니다.
+
+### 로그인 토큰
+
+- 토큰은 `utils/authToken`의 `saveToken`, `getToken`, `clearToken`으로 다룹니다. 직접 `localStorage`를 쓰지 않습니다.
+- 로그인·가입 응답을 받으면 `saveToken(data.accessToken, data.expiresAt)`으로 저장합니다.
+- 토큰이 만료됐거나 서버가 `COMMON401`을 주면, 토큰이 지워지고 `window`에 `auth:logout` 이벤트(`AUTH_LOGOUT_EVENT`)가 발생합니다. 로그인 실패(`AUTH401`)는 해당하지 않습니다.
+
 ## 🎯 Git Convention
 
 - 🎉 **Start:** Start New Project [:tada:]
