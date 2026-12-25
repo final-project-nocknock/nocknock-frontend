@@ -1,5 +1,6 @@
 import paddingCharcoalImage from "../assets/images/product/padding-charcoal.webp";
 import paddingWhiteImage from "../assets/images/product/padding-white.webp";
+import paddingWhiteDetailImage from "../assets/images/product/padding-white-detail.webp";
 
 // 서버 지원서(knock) → 화면 지원서(application) 변환
 
@@ -8,12 +9,17 @@ const UNDECIDED_STATUSES = ["WAITING", "OPENED"];
 
 // 서버에 사진 주소가 없는 상품에 대신 쓰는 사진. 여기에도 없으면 빈 칸으로 보인다
 // TODO(API): 서버에 상품 사진이 등록되면 삭제
+// detailImage: 상품 상세에 나란히 보이는 두 번째 사진. 서버는 사진을 한 장만 준다
 const FALLBACK_IMAGES = {
-  "하프문 후드 다운": paddingCharcoalImage,
-  "리브 스탠드 다운": paddingWhiteImage,
+  "하프문 후드 다운": { image: paddingCharcoalImage },
+  "리브 스탠드 다운": {
+    image: paddingWhiteImage,
+    detailImage: paddingWhiteDetailImage,
+  },
 };
 
-const getImage = ({ name, imageUrl }) => imageUrl || FALLBACK_IMAGES[name];
+const getImages = ({ name, imageUrl }) =>
+  imageUrl ? { image: imageUrl } : FALLBACK_IMAGES[name];
 
 // 제외 조건은 서버가 "큰 로고"처럼 주므로 뒤에 "제외"를 붙인다
 const getCheckLabel = ({ conditionType, content }) =>
@@ -26,7 +32,7 @@ export const toApplicationSummary = ({ knockId, needId, product }) => ({
   brand: product.advertiserName,
   name: product.name,
   price: product.price,
-  image: getImage(product),
+  ...getImages(product),
 });
 
 // 상세의 지원서 한 건

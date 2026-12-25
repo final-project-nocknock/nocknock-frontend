@@ -1,22 +1,28 @@
-import { Navigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import Header from "../../components/header/Header";
 import Toast from "../../components/toast/Toast";
-import useApplications from "../../hooks/useApplications";
+import useApplicationDetail from "../../hooks/useApplicationDetail";
 import formatNumber from "../../utils/formatNumber";
 
 // 상품 상세: 광고 지원서의 상품 요약을 누르거나 들여보낸 직후에 본다
 export default function ProductPage() {
   const { applicationId } = useParams();
-  const { applications } = useApplications();
+  const application = useApplicationDetail(applicationId);
 
-  const application = applications.find(
-    ({ id }) => String(id) === applicationId,
-  );
-  if (!application) return <Navigate to="/home" replace />;
+  // 불러오는 동안은 제목만 보인다
+  if (!application) {
+    return (
+      <>
+        <Header variant="back" title="상품 상세" hideDivider />
+        <main aria-busy />
+        <Toast />
+      </>
+    );
+  }
 
-  const { id, brand, name, price, image, detailImage, features, status } =
+  const { id, brand, name, price, image, detailImage, features, isUndecided } =
     application;
   const photos = [image, detailImage].filter(Boolean);
 
@@ -26,7 +32,7 @@ export default function ProductPage() {
         variant="back"
         title="상품 상세"
         hideDivider
-        fallbackPath={status === "waiting" ? `/applications/${id}` : "/home"}
+        fallbackPath={isUndecided ? `/applications/${id}` : "/home"}
       />
 
       <main>
@@ -57,12 +63,17 @@ export default function ProductPage() {
   );
 }
 
-// 사진이 2장이면 같은 너비로 나란히 놓는다
+// 사진이 2장이면 같은 너비로 나란히 놓는다. 없으면 빈 칸으로 보인다
 const Photos = styled.div`
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 3px;
+  min-height: 237px;
+
+  &:empty {
+    background: ${({ theme }) => theme.colors.fog};
+  }
 
   & > img {
     width: 100%;
