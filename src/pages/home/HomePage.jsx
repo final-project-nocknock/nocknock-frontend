@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { logout } from "../../api/authApi";
+import { getKnocks } from "../../api/knockApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
@@ -9,7 +11,9 @@ import Header from "../../components/header/Header";
 import ModalBase from "../../components/modal/ModalBase";
 import Toast from "../../components/toast/Toast";
 import useApplications from "../../hooks/useApplications";
+import useToast from "../../hooks/useToast";
 import formatBudget from "../../utils/formatBudget";
+import { toApplicationSummary } from "../../utils/knockMapper";
 import RequestMenuSheet from "./RequestMenuSheet";
 import RequestRow from "./RequestRow";
 
@@ -33,28 +37,49 @@ const getCountText = (count) =>
 // 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
   const navigate = useNavigate();
-  const { applications, requests, finishRequest } = useApplications();
+  const { requests, returnedIds, finishRequest } = useApplications();
+  const { showToast } = useToast();
+
+  // 결정을 기다리는 지원서. null이면 아직 불러오지 않은 것이다
+  const [summaries, setSummaries] = useState(null);
 
   // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
   const [menuRequest, setMenuRequest] = useState(null);
   const [finishingRequest, setFinishingRequest] = useState(null);
 
-  const waitingApplications = applications.filter(
-    ({ status }) => status === "waiting",
-  );
-  const hasApplications = waitingApplications.length > 0;
+  useEffect(() => {
+    let ignore = false;
 
-  // TODO(API): 로그인 토큰 지우기
-  // 뒤로가기로 홈에 돌아오지 않게 기록을 바꾼다
-  const handleLogout = () => navigate("/", { replace: true });
+    getKnocks()
+      .then(({ knocks }) => {
+        if (!ignore) setSummaries(knocks.map(toApplicationSummary));
+      })
+      .catch((error) => {
+        // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+        if (ignore || error.code === "COMMON401") return;
+
+        // TODO: 기획 확정되면 수정 (불러오지 못했을 때 디자인 없음). 지금은 안내하고 빈 홈을 보여준다
+        showToast(error.message);
+        setSummaries([]);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [showToast]);
+
+  const isLoading = summaries === null;
+  const applications = (summaries ?? []).filter(
+    ({ id }) => !returnedIds.includes(id),
+  );
+  const hasApplications = applications.length > 0;
 
   const openFinishModal = () => {
     setFinishingRequest(menuRequest);
     setMenuRequest(null);
   };
 
-  // 의뢰를 마치면 품목과 함께 그 의뢰로 도착해 있던 지원서도 사라진다
-  // TODO(API): 의뢰 마치기 API 연동
+  // TODO(API): 의뢰 마치기 API 연동. 마치면 그 의뢰로 도착한 지원서도 사라지므로 목록을 다시 불러온다
   const handleFinish = () => {
     finishRequest(finishingRequest.id);
     setFinishingRequest(null);
@@ -62,52 +87,57 @@ export default function HomePage() {
 
   return (
     <>
-      <Header variant="logo" onLogout={handleLogout} />
+      <Header variant="logo" onLogout={logout} />
 
-      <Main>
-        <Title>
-          {hasApplications
-            ? `광고 ${getCountText(waitingApplications.length)}을\n문 앞에 두었습니다.`
-            : "무엇을\n찾아드릴까요?"}
-        </Title>
+      {/* 불러오는 동안은 본문을 비워 둔다 (지원서가 있는지에 따라 제목이 바뀐다) */}
+      <Main aria-busy={isLoading}>
+        {!isLoading && (
+          <>
+            <Title>
+              {hasApplications
+                ? `광고 ${getCountText(applications.length)}을\n문 앞에 두었습니다.`
+                : "무엇을\n찾아드릴까요?"}
+            </Title>
 
-        {hasApplications ? (
-          <Cards>
-            {waitingApplications.map(({ id, brand, name, price, image }) => (
-              <li key={id}>
-                <ApplicationCard
-                  to={`/applications/${id}`}
-                  brand={brand}
-                  name={name}
-                  price={price}
-                  image={image}
-                />
-              </li>
-            ))}
-          </Cards>
-        ) : (
-          <Description>
-            정해 주신 기준에 맞는 광고만 문 앞에 두겠습니다.
-          </Description>
+            {hasApplications ? (
+              <Cards>
+                {applications.map(({ id, brand, name, price, image }) => (
+                  <li key={id}>
+                    <ApplicationCard
+                      to={`/applications/${id}`}
+                      brand={brand}
+                      name={name}
+                      price={price}
+                      image={image}
+                    />
+                  </li>
+                ))}
+              </Cards>
+            ) : (
+              <Description>
+                정해 주신 기준에 맞는 광고만 문 앞에 두겠습니다.
+              </Description>
+            )}
+
+            <RequestSection $hasCards={hasApplications}>
+              <SectionTitle>광고 받을 품목</SectionTitle>
+              {requests.length > 0 ? (
+                <Requests>
+                  {requests.map((request) => (
+                    <RequestRow
+                      key={request.id}
+                      item={request.item}
+                      summary={`${formatBudget(request.conditions.budget)} 이하, ${request.summaryCondition}`}
+                      onClick={() => setMenuRequest(request)}
+                    />
+                  ))}
+                </Requests>
+              ) : (
+                <EmptyText>아직 의뢰하신 품목이 없습니다.</EmptyText>
+              )}
+            </RequestSection>
+          </>
         )}
-
-        <RequestSection $hasCards={hasApplications}>
-          <SectionTitle>광고 받을 품목</SectionTitle>
-          {requests.length > 0 ? (
-            <Requests>
-              {requests.map((request) => (
-                <RequestRow
-                  key={request.id}
-                  item={request.item}
-                  summary={`${formatBudget(request.conditions.budget)} 이하, ${request.summaryCondition}`}
-                  onClick={() => setMenuRequest(request)}
-                />
-              ))}
-            </Requests>
-          ) : (
-            <EmptyText>아직 의뢰하신 품목이 없습니다.</EmptyText>
-          )}
-        </RequestSection>
       </Main>
 
       <Toast hasActionBar />

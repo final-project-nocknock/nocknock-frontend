@@ -5,6 +5,7 @@ import detailIcon from "../../assets/images/icon/detail.svg";
 import formatNumber from "../../utils/formatNumber";
 
 // 광고 지원서 위쪽 상품 요약. 누르면 to(상품 상세)로 이동한다
+// color: 없으면 상품명만 보인다
 export default function ProductSummary({
   to,
   brand,
@@ -18,7 +19,7 @@ export default function ProductSummary({
       <Photo src={image} alt="" />
       <Info>
         <Brand>{brand}</Brand>
-        <Name>{`${name}\n${color}`}</Name>
+        <Name>{color ? `${name}\n${color}` : name}</Name>
         <PriceRow>
           <Price>{formatNumber(price)}원</Price>
           <img src={detailIcon} alt="" />

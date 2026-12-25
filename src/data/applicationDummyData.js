@@ -2,7 +2,7 @@ import paddingCharcoalImage from "../assets/images/product/padding-charcoal.webp
 import paddingWhiteImage from "../assets/images/product/padding-white.webp";
 import paddingWhiteDetailImage from "../assets/images/product/padding-white-detail.webp";
 
-// 광고 지원서 더미 데이터 (도착 지원서, 홈, 광고 지원서, 상품 상세 화면에서 함께 쓴다)
+// 광고 지원서 더미 데이터 (심사, 도착 지원서 화면에서 쓴다)
 // id는 /applications/:applicationId 주소에 쓴다
 // requestId: 이 지원서가 도착한 의뢰 (homeDummyData.js의 OPEN_REQUESTS)
 // price: 원 단위 숫자
@@ -10,7 +10,7 @@ import paddingWhiteDetailImage from "../assets/images/product/padding-white-deta
 // checks: 의뢰 조건 확인. 심사 당시 조건이라 나중에 예산을 낮춰도 바뀌지 않는다
 //   광고주가 정보를 주지 않은 조건은 value 대신 isUnverified: true를 넣는다
 // features: 상품 특징 표
-// TODO(API): 광고 지원서 조회 API 연동 시 더미 데이터 교체
+// TODO(API): 심사 결과 조회 API 연동 시 더미 데이터 교체
 export const APPLICATIONS = [
   {
     id: 1,
