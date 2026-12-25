@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { logout } from "../../api/authApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
@@ -44,10 +45,6 @@ export default function HomePage() {
   );
   const hasApplications = waitingApplications.length > 0;
 
-  // TODO(API): 로그인 토큰 지우기
-  // 뒤로가기로 홈에 돌아오지 않게 기록을 바꾼다
-  const handleLogout = () => navigate("/", { replace: true });
-
   const openFinishModal = () => {
     setFinishingRequest(menuRequest);
     setMenuRequest(null);
@@ -62,7 +59,7 @@ export default function HomePage() {
 
   return (
     <>
-      <Header variant="logo" onLogout={handleLogout} />
+      <Header variant="logo" onLogout={logout} />
 
       <Main>
         <Title>
