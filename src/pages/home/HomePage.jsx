@@ -37,11 +37,11 @@ const getCountText = (count) =>
 // 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
   const navigate = useNavigate();
-  const { requests, finishRequest } = useApplications();
+  const { requests, returnedIds, finishRequest } = useApplications();
   const { showToast } = useToast();
 
   // 결정을 기다리는 지원서. null이면 아직 불러오지 않은 것이다
-  const [applications, setApplications] = useState(null);
+  const [summaries, setSummaries] = useState(null);
 
   // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
   const [menuRequest, setMenuRequest] = useState(null);
@@ -52,7 +52,7 @@ export default function HomePage() {
 
     getKnocks()
       .then(({ knocks }) => {
-        if (!ignore) setApplications(knocks.map(toApplicationSummary));
+        if (!ignore) setSummaries(knocks.map(toApplicationSummary));
       })
       .catch((error) => {
         // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
@@ -60,7 +60,7 @@ export default function HomePage() {
 
         // TODO: 기획 확정되면 수정 (불러오지 못했을 때 디자인 없음). 지금은 안내하고 빈 홈을 보여준다
         showToast(error.message);
-        setApplications([]);
+        setSummaries([]);
       });
 
     return () => {
@@ -68,8 +68,11 @@ export default function HomePage() {
     };
   }, [showToast]);
 
-  const isLoading = applications === null;
-  const hasApplications = applications?.length > 0;
+  const isLoading = summaries === null;
+  const applications = (summaries ?? []).filter(
+    ({ id }) => !returnedIds.includes(id),
+  );
+  const hasApplications = applications.length > 0;
 
   const openFinishModal = () => {
     setFinishingRequest(menuRequest);

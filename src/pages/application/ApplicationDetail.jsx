@@ -25,9 +25,10 @@ const getLowerBudget = (price) =>
   (Math.ceil(price / BUDGET_UNIT) - 1) * BUDGET_UNIT;
 
 // 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
-export default function ApplicationDetail({ application }) {
+// summaries: 결정을 기다리는 지원서 목록
+export default function ApplicationDetail({ application, summaries }) {
   const navigate = useNavigate();
-  const { applications, requests, decideApplication, changeBudget } =
+  const { requests, returnedIds, returnApplication, changeBudget } =
     useApplications();
   const { showToast } = useToast();
 
@@ -36,12 +37,22 @@ export default function ApplicationDetail({ application }) {
   const [isReasonOpen, setIsReasonOpen] = useState(false);
   const [isBudgetOpen, setIsBudgetOpen] = useState(false);
 
-  const { id, requestId, brand, name, color, price, image, checks, status } =
-    application;
+  const {
+    id,
+    requestId,
+    brand,
+    name,
+    color,
+    price,
+    image,
+    checks,
+    isUndecided,
+  } = application;
 
   // 같은 의뢰로 도착해 결정을 기다리는 지원서 (지금 보는 것 포함)
-  const siblings = applications.filter(
-    (v) => v.requestId === requestId && (v.status === "waiting" || v.id === id),
+  const siblings = summaries.filter(
+    (v) =>
+      v.requestId === requestId && (!returnedIds.includes(v.id) || v.id === id),
   );
   const currentIndex = siblings.findIndex((v) => v.id === id);
   const previous = siblings[currentIndex - 1];
@@ -58,7 +69,7 @@ export default function ApplicationDetail({ application }) {
   });
 
   // 이미 결정한 지원서는 다시 열지 않는다
-  if (status !== "waiting" && !isDecided) {
+  if ((!isUndecided || returnedIds.includes(id)) && !isDecided) {
     return <Navigate to="/home" replace />;
   }
 
@@ -66,7 +77,6 @@ export default function ApplicationDetail({ application }) {
   // TODO(API): 들여보내기 API 연동
   const handleAdmit = () => {
     setIsDecided(true);
-    decideApplication(id, "admitted");
     showToast(`${brand}의 광고를 들였습니다.`);
     navigate(`/applications/${id}/product`, { replace: true });
   };
@@ -95,7 +105,7 @@ export default function ApplicationDetail({ application }) {
   const handleReturn = ({ reasons }) => {
     setIsDecided(true);
     setIsReasonOpen(false);
-    decideApplication(id, "returned");
+    returnApplication(id);
 
     if (reasons.includes("price") && canLowerBudget) {
       setIsBudgetOpen(true);
