@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { admitKnock } from "../../api/knockApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import Header from "../../components/header/Header";
@@ -34,8 +35,17 @@ export default function ApplicationDetail({ application, summaries }) {
 
   // 결정한 뒤 다음 화면으로 넘어가기 전까지 이 화면을 그대로 둔다
   const [isDecided, setIsDecided] = useState(false);
+  const [isAdmitting, setIsAdmitting] = useState(false);
   const [isReasonOpen, setIsReasonOpen] = useState(false);
   const [isBudgetOpen, setIsBudgetOpen] = useState(false);
+
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const {
     id,
@@ -59,8 +69,10 @@ export default function ApplicationDetail({ application, summaries }) {
   const next = siblings[currentIndex + 1];
 
   // 지원서끼리 넘길 때는 기록을 쌓지 않는다. 뒤로가기를 누르면 홈으로 간다
+  // 들여보내는 중에는 넘기지 않는다
   const openApplication = (target) => {
-    if (target) navigate(`/applications/${target.id}`, { replace: true });
+    if (!target || isAdmitting) return;
+    navigate(`/applications/${target.id}`, { replace: true });
   };
 
   const swipeHandlers = useSwipe({
@@ -74,11 +86,27 @@ export default function ApplicationDetail({ application, summaries }) {
   }
 
   // 들여보내기. 기록을 바꿔서 상품 상세에서 뒤로가기를 누르면 홈으로 간다
-  // TODO(API): 들여보내기 API 연동
-  const handleAdmit = () => {
-    setIsDecided(true);
-    showToast(`${brand}의 광고를 들였습니다.`);
-    navigate(`/applications/${id}/product`, { replace: true });
+  const handleAdmit = async () => {
+    setIsAdmitting(true);
+
+    try {
+      await admitKnock(id);
+      // 기다리는 동안 뒤로가기 등으로 화면을 벗어났으면 이동하지 않는다
+      if (!isMountedRef.current) return;
+
+      showToast(`${brand}의 광고를 들였습니다.`);
+      navigate(`/applications/${id}/product`, { replace: true });
+    } catch (error) {
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (!isMountedRef.current || error.code === "COMMON401") return;
+
+      setIsAdmitting(false);
+      showToast(error.message);
+      // 이미 결정했거나 사라진 지원서면 홈으로 보낸다. 그 밖의 실패는 다시 누르게 한다
+      if (error.code === "KNOCK409" || error.code === "KNOCK404") {
+        navigate("/home", { replace: true });
+      }
+    }
   };
 
   // 안내를 띄우고 이 의뢰의 다음 지원서로 간다. 남은 지원서가 없으면 홈으로 간다
@@ -161,10 +189,16 @@ export default function ApplicationDetail({ application, summaries }) {
       <Toast hasActionBar />
 
       <BottomActionBar>
-        <CommonButton variant="secondary" onClick={() => setIsReasonOpen(true)}>
+        <CommonButton
+          variant="secondary"
+          disabled={isAdmitting}
+          onClick={() => setIsReasonOpen(true)}
+        >
           돌려보내기
         </CommonButton>
-        <CommonButton onClick={handleAdmit}>들여보내기</CommonButton>
+        <CommonButton disabled={isAdmitting} onClick={handleAdmit}>
+          들여보내기
+        </CommonButton>
       </BottomActionBar>
 
       {isReasonOpen && (
