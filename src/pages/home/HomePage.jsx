@@ -5,7 +5,7 @@ import styled from "styled-components";
 import { logout } from "../../api/authApi";
 import { getCriteriaList } from "../../api/criteriaApi";
 import { getKnocks } from "../../api/knockApi";
-import { getOpenNeeds } from "../../api/needApi";
+import { closeNeed, getOpenNeeds } from "../../api/needApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
@@ -66,6 +66,7 @@ export default function HomePage() {
   // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
   const [menuRequest, setMenuRequest] = useState(null);
   const [finishingRequest, setFinishingRequest] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -91,19 +92,34 @@ export default function HomePage() {
   );
   const hasApplications = applications.length > 0;
 
+  // 마치는 중에는 창을 닫지 않는다
+  const closeFinishModal = () => {
+    if (!isSubmitting) setFinishingRequest(null);
+  };
+
   const openFinishModal = () => {
     setFinishingRequest(menuRequest);
     setMenuRequest(null);
   };
 
   // 의뢰를 마치면 품목과 함께 그 의뢰로 도착해 있던 지원서도 사라진다
-  // TODO(API): 의뢰 마치기 API 연동
-  const handleFinish = () => {
+  const handleFinish = async () => {
     const { id } = finishingRequest;
-    setHome((prev) => ({
-      applications: prev.applications.filter((v) => v.requestId !== id),
-      requests: prev.requests.filter((v) => v.id !== id),
-    }));
+    setIsSubmitting(true);
+
+    try {
+      await closeNeed(id);
+      setHome((prev) => ({
+        applications: prev.applications.filter((v) => v.requestId !== id),
+        requests: prev.requests.filter((v) => v.id !== id),
+      }));
+    } catch (error) {
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code !== "COMMON401") showToast(error.message);
+    }
+
+    // 실패해도 창을 닫아서 안내가 보이게 한다
+    setIsSubmitting(false);
     setFinishingRequest(null);
   };
 
@@ -185,15 +201,18 @@ export default function HomePage() {
         <ModalBase
           title={`${finishingRequest.item} 의뢰를\n마칠까요?`}
           description="앞으로 이 품목의 광고는 받지 않겠습니다."
-          onClose={() => setFinishingRequest(null)}
+          onClose={closeFinishModal}
         >
           <CommonButton
             variant="secondary"
-            onClick={() => setFinishingRequest(null)}
+            disabled={isSubmitting}
+            onClick={closeFinishModal}
           >
             계속하기
           </CommonButton>
-          <CommonButton onClick={handleFinish}>마치기</CommonButton>
+          <CommonButton disabled={isSubmitting} onClick={handleFinish}>
+            마치기
+          </CommonButton>
         </ModalBase>
       )}
     </>
