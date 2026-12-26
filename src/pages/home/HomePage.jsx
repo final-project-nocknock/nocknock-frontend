@@ -12,7 +12,6 @@ import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
 import ModalBase from "../../components/modal/ModalBase";
 import Toast from "../../components/toast/Toast";
-import useApplications from "../../hooks/useApplications";
 import useToast from "../../hooks/useToast";
 import { toApplicationSummary } from "../../utils/knockMapper";
 import { toOpenRequest } from "../../utils/needMapper";
@@ -57,7 +56,6 @@ const loadHome = async () => {
 // 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
   const navigate = useNavigate();
-  const { returnedIds } = useApplications();
   const { showToast } = useToast();
 
   // { applications: 결정을 기다리는 지원서, requests: 열린 의뢰 }. null이면 아직 불러오지 않은 것이다
@@ -87,9 +85,7 @@ export default function HomePage() {
 
   const isLoading = home === null;
   const requests = home?.requests ?? [];
-  const applications = (home?.applications ?? []).filter(
-    ({ id }) => !returnedIds.includes(id),
-  );
+  const applications = home?.applications ?? [];
   const hasApplications = applications.length > 0;
 
   // 마치는 중에는 창을 닫지 않는다
