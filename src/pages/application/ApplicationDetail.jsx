@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { getCriteria, saveCriteria } from "../../api/criteriaApi";
 import { admitKnock, returnKnock } from "../../api/knockApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
@@ -18,6 +19,21 @@ import PageDots from "./PageDots";
 import ProductSummary from "./ProductSummary";
 import ReturnReasonSheet from "./ReturnReasonSheet";
 
+// 서버의 예산 제안은 지금 예산과 비교하지 않은 값이라, 지금 예산보다 낮을 때만 저장한 기준을 돌려준다
+// 기준을 불러오지 못하면 묻지 않고 넘어간다 (돌려보내기는 이미 끝났다)
+const getCriteriaToLower = async ({ categoryId, budgetSuggestion }) => {
+  if (!budgetSuggestion) return null;
+
+  try {
+    const criteria = await getCriteria(categoryId);
+    return budgetSuggestion.suggestedBudget < criteria.budgetMax
+      ? criteria
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 // 광고 지원서 한 건: 상품 요약과 의뢰 조건 확인. 같은 의뢰의 다른 지원서로 좌우로 넘긴다
 // summaries: 결정을 기다리는 지원서 목록 (지금 보는 것 포함)
 // onReturn(id): 돌려보낸 뒤 목록에서 빼도록 알린다
@@ -33,7 +49,9 @@ export default function ApplicationDetail({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReasonOpen, setIsReasonOpen] = useState(false);
   // 돌려보낸 결과. 예산을 낮출지 묻는 동안만 있다
+  // { result: 돌려보내기 응답, criteria: 저장한 기준 }
   const [returned, setReturned] = useState(null);
+  const [isLowering, setIsLowering] = useState(false);
 
   const isMountedRef = useRef(false);
   useEffect(() => {
@@ -131,11 +149,12 @@ export default function ApplicationDetail({
     try {
       const result = await returnKnock(id, feedback);
       onReturn(id);
+      const criteria = await getCriteriaToLower(result);
       if (!isMountedRef.current) return;
 
       setIsReasonOpen(false);
-      if (result.budgetSuggestion) {
-        setReturned(result);
+      if (criteria) {
+        setReturned({ result, criteria });
       } else {
         leaveReturned(result);
       }
@@ -146,13 +165,42 @@ export default function ApplicationDetail({
     }
   };
 
-  // TODO(API): 기준 저장 API 연동
-  const handleLowerBudget = () => {
-    const { categoryName, suggestedBudget } = returned.budgetSuggestion;
-    leave(
-      returned,
-      `${categoryName} 예산을 ${formatBudget(suggestedBudget)}으로 낮춰 두었습니다.`,
-    );
+  const suggestion = returned?.result.budgetSuggestion;
+
+  const keepBudget = () => {
+    if (!isLowering) leaveReturned(returned.result);
+  };
+
+  // 예산만 낮춰 저장한다. 빠진 조건은 지워지므로 저장한 조건을 그대로 함께 보낸다
+  const handleLowerBudget = async () => {
+    const { result, criteria } = returned;
+    setIsLowering(true);
+
+    try {
+      await saveCriteria(result.categoryId, {
+        budgetMax: suggestion.suggestedBudget,
+        items: criteria.items.map(
+          ({ conditionType, content, source, sortOrder }) => ({
+            conditionType,
+            content,
+            source,
+            sortOrder,
+          }),
+        ),
+      });
+      if (!isMountedRef.current) return;
+
+      leave(
+        result,
+        `${suggestion.categoryName} 예산을 ${formatBudget(suggestion.suggestedBudget)}으로 낮춰 두었습니다.`,
+      );
+    } catch (error) {
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (!isMountedRef.current || error.code === "COMMON401") return;
+
+      // 돌려보내기는 끝났으므로 안내하고 다음으로 넘어간다
+      leave(result, `예산을 낮추지 못했습니다.\n${error.message}`);
+    }
   };
 
   return (
@@ -214,19 +262,22 @@ export default function ApplicationDetail({
         />
       )}
 
-      {returned && (
+      {suggestion && (
         <ModalBase
-          title={`다음 ${withParticle(returned.budgetSuggestion.categoryName, "은")} ${formatBudget(returned.budgetSuggestion.suggestedBudget)}\n안에서 찾아볼까요?`}
-          description={`이번 ${withParticle(name, "은")} ${formatNumber(returned.budgetSuggestion.productPrice)}원입니다.`}
-          onClose={() => leaveReturned(returned)}
+          title={`다음 ${withParticle(suggestion.categoryName, "은")} ${formatBudget(suggestion.suggestedBudget)}\n안에서 찾아볼까요?`}
+          description={`이번 ${withParticle(name, "은")} ${formatNumber(suggestion.productPrice)}원입니다.`}
+          onClose={keepBudget}
         >
           <CommonButton
             variant="secondary"
-            onClick={() => leaveReturned(returned)}
+            disabled={isLowering}
+            onClick={keepBudget}
           >
             유지하기
           </CommonButton>
-          <CommonButton onClick={handleLowerBudget}>낮추기</CommonButton>
+          <CommonButton disabled={isLowering} onClick={handleLowerBudget}>
+            낮추기
+          </CommonButton>
         </ModalBase>
       )}
     </>
