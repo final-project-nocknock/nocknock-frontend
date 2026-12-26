@@ -19,6 +19,7 @@ export default function ApplicationPage() {
 
   // 결정을 기다리는 지원서 목록. 좌우로 넘길 때 쓴다. null이면 아직 불러오지 않은 것이다
   const [summaries, setSummaries] = useState(null);
+  const [returnedIds, setReturnedIds] = useState([]);
 
   useEffect(() => {
     let ignore = false;
@@ -63,12 +64,18 @@ export default function ApplicationPage() {
     );
   }
 
+  // 돌려보낸 지원서는 빼고, 지금 보는 것은 다음 화면으로 넘어갈 때까지 남긴다
+  const undecidedSummaries = summaries.filter(
+    ({ id }) => id === application.id || !returnedIds.includes(id),
+  );
+
   // 다른 지원서로 넘어가면 열어 둔 창 같은 상태를 처음으로 되돌린다
   return (
     <ApplicationDetail
       key={application.id}
       application={application}
-      summaries={summaries}
+      summaries={undecidedSummaries}
+      onReturn={(id) => setReturnedIds((prev) => [...prev, id])}
     />
   );
 }

@@ -5,24 +5,30 @@ import checkIcon from "../../assets/images/icon/check.svg";
 import CommonButton from "../../components/button/CommonButton";
 import BottomSheet from "../../components/modal/BottomSheet";
 
+// id: 서버에 보내는 값
 const RETURN_REASONS = [
-  { id: "price", label: "가격이 부담스러워요" },
-  { id: "brand", label: "이 브랜드는 원하지 않아요" },
-  { id: "design", label: "디자인이 취향과 달라요" },
-  { id: "similar", label: "비슷한 패딩이 있어요" },
-  { id: "condition", label: "부탁한 조건과 달라요" },
-  { id: "other", label: "다른 이유가 있어요" },
+  { id: "PRICE_TOO_HIGH", label: "가격이 부담스러워요" },
+  { id: "UNWANTED_BRAND", label: "이 브랜드는 원하지 않아요" },
+  { id: "DESIGN_MISMATCH", label: "디자인이 취향과 달라요" },
+  { id: "SIMILAR_OWNED", label: "비슷한 패딩이 있어요" },
+  { id: "CONDITION_MISMATCH", label: "부탁한 조건과 달라요" },
+  { id: "OTHER", label: "다른 이유가 있어요" },
 ];
 
 const MAX_MEMO_LENGTH = 50;
 
 // 돌려보내기 이유 선택 바텀시트. 여러 개 고를 수 있다
 // onSubmit({ reasons, memo }): reasons는 고른 이유의 id 목록. 건너뛰면 빈 목록
-export default function ReturnReasonSheet({ onClose, onSubmit }) {
+//   memo는 "다른 이유가 있어요"를 골랐을 때만 있고, 그 밖에는 null
+// isSubmitting: 보내는 중이라 버튼을 꺼 둔다
+export default function ReturnReasonSheet({ isSubmitting, onClose, onSubmit }) {
   const [reasons, setReasons] = useState([]);
   const [memo, setMemo] = useState("");
 
-  const hasOther = reasons.includes("other");
+  // "다른 이유가 있어요"를 고르면 메모를 꼭 적어야 한다
+  const hasOther = reasons.includes("OTHER");
+  const trimmedMemo = memo.trim();
+  const canSubmit = reasons.length > 0 && (!hasOther || trimmedMemo !== "");
 
   const toggleReason = (id) =>
     setReasons((prev) =>
@@ -37,14 +43,15 @@ export default function ReturnReasonSheet({ onClose, onSubmit }) {
         <>
           <CommonButton
             variant="secondary"
-            onClick={() => onSubmit({ reasons: [], memo: "" })}
+            disabled={isSubmitting}
+            onClick={() => onSubmit({ reasons: [], memo: null })}
           >
             건너뛰기
           </CommonButton>
           <CommonButton
-            disabled={reasons.length === 0}
+            disabled={!canSubmit || isSubmitting}
             onClick={() =>
-              onSubmit({ reasons, memo: hasOther ? memo.trim() : "" })
+              onSubmit({ reasons, memo: hasOther ? trimmedMemo : null })
             }
           >
             보내기

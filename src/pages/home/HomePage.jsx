@@ -3,17 +3,18 @@ import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import { logout } from "../../api/authApi";
+import { getCriteriaList } from "../../api/criteriaApi";
 import { getKnocks } from "../../api/knockApi";
+import { closeNeed, getOpenNeeds } from "../../api/needApi";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
 import ModalBase from "../../components/modal/ModalBase";
 import Toast from "../../components/toast/Toast";
-import useApplications from "../../hooks/useApplications";
 import useToast from "../../hooks/useToast";
-import formatBudget from "../../utils/formatBudget";
 import { toApplicationSummary } from "../../utils/knockMapper";
+import { toOpenRequest } from "../../utils/needMapper";
 import RequestMenuSheet from "./RequestMenuSheet";
 import RequestRow from "./RequestRow";
 
@@ -34,54 +35,87 @@ const COUNT_WORDS = [
 const getCountText = (count) =>
   count <= COUNT_WORDS.length ? `${COUNT_WORDS[count - 1]} 건` : `${count}건`;
 
+// 지원서, 열린 의뢰, 출입 조건을 함께 불러온다. 일부만 실패하면 불러온 것은 보여주고 error에 이유를 담는다
+const loadHome = async () => {
+  const results = await Promise.allSettled([
+    getKnocks(),
+    getOpenNeeds(),
+    getCriteriaList(),
+  ]);
+  const [knocks, needs, criteria] = results.map(({ value }) => value);
+  const criteriaList = criteria?.criteria ?? [];
+
+  return {
+    applications: knocks?.knocks.map(toApplicationSummary) ?? [],
+    requests:
+      needs?.needs.map((need) => toOpenRequest(need, criteriaList)) ?? [],
+    error: results.find(({ status }) => status === "rejected")?.reason,
+  };
+};
+
 // 홈: 결정을 기다리는 광고 지원서와 광고 받을 품목(열린 의뢰)을 보여준다
 export default function HomePage() {
   const navigate = useNavigate();
-  const { requests, returnedIds, finishRequest } = useApplications();
   const { showToast } = useToast();
 
-  // 결정을 기다리는 지원서. null이면 아직 불러오지 않은 것이다
-  const [summaries, setSummaries] = useState(null);
+  // { applications: 결정을 기다리는 지원서, requests: 열린 의뢰 }. null이면 아직 불러오지 않은 것이다
+  const [home, setHome] = useState(null);
 
   // 품목 메뉴와 의뢰 마치기 확인은 하나씩만 열린다. 값은 누른 의뢰
   const [menuRequest, setMenuRequest] = useState(null);
   const [finishingRequest, setFinishingRequest] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let ignore = false;
 
-    getKnocks()
-      .then(({ knocks }) => {
-        if (!ignore) setSummaries(knocks.map(toApplicationSummary));
-      })
-      .catch((error) => {
-        // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
-        if (ignore || error.code === "COMMON401") return;
+    loadHome().then(({ applications, requests, error }) => {
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (ignore || error?.code === "COMMON401") return;
 
-        // TODO: 기획 확정되면 수정 (불러오지 못했을 때 디자인 없음). 지금은 안내하고 빈 홈을 보여준다
-        showToast(error.message);
-        setSummaries([]);
-      });
+      // TODO: 기획 확정되면 수정 (불러오지 못했을 때 디자인 없음). 지금은 안내하고 그 부분을 빈 상태로 보여준다
+      if (error) showToast(error.message);
+      setHome({ applications, requests });
+    });
 
     return () => {
       ignore = true;
     };
   }, [showToast]);
 
-  const isLoading = summaries === null;
-  const applications = (summaries ?? []).filter(
-    ({ id }) => !returnedIds.includes(id),
-  );
+  const isLoading = home === null;
+  const requests = home?.requests ?? [];
+  const applications = home?.applications ?? [];
   const hasApplications = applications.length > 0;
+
+  // 마치는 중에는 창을 닫지 않는다
+  const closeFinishModal = () => {
+    if (!isSubmitting) setFinishingRequest(null);
+  };
 
   const openFinishModal = () => {
     setFinishingRequest(menuRequest);
     setMenuRequest(null);
   };
 
-  // TODO(API): 의뢰 마치기 API 연동. 마치면 그 의뢰로 도착한 지원서도 사라지므로 목록을 다시 불러온다
-  const handleFinish = () => {
-    finishRequest(finishingRequest.id);
+  // 의뢰를 마치면 품목과 함께 그 의뢰로 도착해 있던 지원서도 사라진다
+  const handleFinish = async () => {
+    const { id } = finishingRequest;
+    setIsSubmitting(true);
+
+    try {
+      await closeNeed(id);
+      setHome((prev) => ({
+        applications: prev.applications.filter((v) => v.requestId !== id),
+        requests: prev.requests.filter((v) => v.id !== id),
+      }));
+    } catch (error) {
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code !== "COMMON401") showToast(error.message);
+    }
+
+    // 실패해도 창을 닫아서 안내가 보이게 한다
+    setIsSubmitting(false);
     setFinishingRequest(null);
   };
 
@@ -127,7 +161,7 @@ export default function HomePage() {
                     <RequestRow
                       key={request.id}
                       item={request.item}
-                      summary={`${formatBudget(request.conditions.budget)} 이하, ${request.summaryCondition}`}
+                      summary={request.summary}
                       onClick={() => setMenuRequest(request)}
                     />
                   ))}
@@ -163,15 +197,18 @@ export default function HomePage() {
         <ModalBase
           title={`${finishingRequest.item} 의뢰를\n마칠까요?`}
           description="앞으로 이 품목의 광고는 받지 않겠습니다."
-          onClose={() => setFinishingRequest(null)}
+          onClose={closeFinishModal}
         >
           <CommonButton
             variant="secondary"
-            onClick={() => setFinishingRequest(null)}
+            disabled={isSubmitting}
+            onClick={closeFinishModal}
           >
             계속하기
           </CommonButton>
-          <CommonButton onClick={handleFinish}>마치기</CommonButton>
+          <CommonButton disabled={isSubmitting} onClick={handleFinish}>
+            마치기
+          </CommonButton>
         </ModalBase>
       )}
     </>
