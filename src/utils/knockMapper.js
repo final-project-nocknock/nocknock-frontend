@@ -1,6 +1,7 @@
 import paddingCharcoalImage from "../assets/images/product/padding-charcoal.webp";
 import paddingWhiteImage from "../assets/images/product/padding-white.webp";
 import paddingWhiteDetailImage from "../assets/images/product/padding-white-detail.webp";
+import getConditionLabel from "./getConditionLabel";
 
 // 서버 지원서(knock) → 화면 지원서(application) 변환
 
@@ -21,10 +22,6 @@ const FALLBACK_IMAGES = {
 const getImages = ({ name, imageUrl }) =>
   imageUrl ? { image: imageUrl } : FALLBACK_IMAGES[name];
 
-// 제외 조건은 서버가 "큰 로고"처럼 주므로 뒤에 "제외"를 붙인다
-const getCheckLabel = ({ conditionType, content }) =>
-  conditionType === "AVOID" ? `${content} 제외` : content;
-
 // 목록의 지원서 한 건
 export const toApplicationSummary = ({ knockId, needId, product }) => ({
   id: knockId,
@@ -44,7 +41,7 @@ export const toApplication = (knock) => ({
   isUndecided: UNDECIDED_STATUSES.includes(knock.status),
   color: knock.product.color,
   checks: knock.checks.map((check) => ({
-    label: getCheckLabel(check),
+    label: getConditionLabel(check),
     value: check.evidence,
     isUnverified: check.result === "UNKNOWN" || !check.evidence,
   })),
