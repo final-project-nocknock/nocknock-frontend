@@ -1,10 +1,10 @@
 import { DUMMY_ITEM, SUGGESTED_CONDITIONS } from "./requestDummyData";
 
-// 열린 의뢰 더미 데이터 (홈의 광고 받을 품목, 조건 수정하기에서 함께 쓴다)
+// 열린 의뢰 더미 데이터 (조건 수정하기에서 쓴다)
 // id는 /request/:requestId/conditions 주소에 쓴다
 // summaryCondition: 품목 옆에 예산과 함께 보이는 조건
 // conditions: 조건 수정하기로 열었을 때 채워 둘 출입 조건 (requestDummyData.js와 같은 모양)
-// TODO(API): 열린 의뢰 목록, 기준 조회 API 연동 시 더미 데이터 교체
+// TODO(API): 의뢰 조회 API 연동 시 더미 데이터 교체
 export const OPEN_REQUESTS = [
   {
     id: 1,
