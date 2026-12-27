@@ -1,33 +1,67 @@
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { getKnocks } from "../../api/knockApi";
+import { getNeed } from "../../api/needApi";
 import arrivalTrayImage from "../../assets/images/photo/arrival-tray.webp";
 import BottomActionBar from "../../components/bar/BottomActionBar";
 import CommonButton from "../../components/button/CommonButton";
 import ApplicationCard from "../../components/card/ApplicationCard";
 import Header from "../../components/header/Header";
-import { PASSED_APPLICATION_IDS } from "../../data/requestDummyData";
-import useApplications from "../../hooks/useApplications";
 import useRequestDraft from "../../hooks/useRequestDraft";
+import useToast from "../../hooks/useToast";
+import { toApplicationSummary } from "../../utils/knockMapper";
 
-// 도착 지원서: 심사를 통과한 광고 지원서를 보여준다
+// 도착 지원서: 이번 심사를 통과해 결정을 기다리는 광고 지원서를 보여준다
+// 의뢰의 최신 심사로 지원서를 불러와서, 새로고침해도 같은 지원서가 나온다
 export default function RequestArrivalPage() {
   const navigate = useNavigate();
-  const { item } = useRequestDraft();
-  const { applications: allApplications } = useApplications();
+  const { showToast } = useToast();
+  const { item, needId } = useRequestDraft();
+  // null이면 아직 불러오는 중이다
+  const [applications, setApplications] = useState(null);
 
-  // 의뢰서를 보내기 전이면 (새로고침 등으로 값이 없을 때) 의뢰 접수로 보낸다
-  // TODO(API): 의뢰 id로 심사 결과를 조회하면 새로고침해도 이 화면을 보여줄 수 있다
+  useEffect(() => {
+    if (!item || !needId) return undefined;
+
+    let ignore = false;
+    const load = async () => {
+      try {
+        const { latestReview } = await getNeed(needId);
+        if (ignore) return;
+        // 아직 심사 중이거나 실패했으면(주소로 바로 들어온 경우) 심사 로딩에서 처리한다
+        if (latestReview.status !== "COMPLETED") {
+          navigate("/request/review", { replace: true });
+          return;
+        }
+
+        const { knocks } = await getKnocks(latestReview.reviewId);
+        if (!ignore) setApplications(knocks.map(toApplicationSummary));
+      } catch (error) {
+        if (ignore) return;
+        // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+        if (error.code === "COMMON401") return;
+
+        // 의뢰는 등록되어 있어서 홈에서 지원서를 다시 볼 수 있다
+        showToast(error.message);
+        navigate("/home", { replace: true });
+      }
+    };
+    load();
+
+    return () => {
+      ignore = true;
+    };
+  }, [item, needId, navigate, showToast]);
+
+  // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
   if (!item) return <Navigate to="/request/new" replace />;
+  // 아직 심사를 맡기지 않았으면 출입 조건으로 보낸다
+  if (!needId) return <Navigate to="/request/conditions" replace />;
 
-  // TODO(API): 심사 결과 조회 API 연동 시 더미 데이터 교체
-  const applications = allApplications.filter(
-    ({ id, status }) =>
-      PASSED_APPLICATION_IDS.includes(id) && status === "waiting",
-  );
-  if (applications.length === 0) {
-    return <Navigate to="/request/empty" replace />;
-  }
+  // 지원서를 모두 결정한 뒤 다시 들어오면 남은 지원서가 없어서 홈으로 보낸다
+  if (applications?.length === 0) return <Navigate to="/home" replace />;
 
   const goHome = () => navigate("/home", { replace: true });
 
@@ -57,7 +91,7 @@ export default function RequestArrivalPage() {
         <Photo src={arrivalTrayImage} alt="" />
 
         <Cards>
-          {applications.map((application) => (
+          {applications?.map((application) => (
             <li
               key={application.id}
               onClickCapture={(e) => handleCardClick(e, application.id)}
@@ -78,7 +112,11 @@ export default function RequestArrivalPage() {
         <CommonButton variant="secondary" onClick={goHome}>
           문 앞에 두기
         </CommonButton>
-        <CommonButton onClick={() => openApplication(applications[0].id)}>
+        {/* 불러오는 동안은 꺼 둔다 */}
+        <CommonButton
+          disabled={!applications}
+          onClick={() => openApplication(applications[0].id)}
+        >
           지원서 열어보기
         </CommonButton>
       </BottomActionBar>

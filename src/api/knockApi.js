@@ -1,8 +1,9 @@
 import client from "./client";
 
-// 결정을 기다리는 광고 지원서 목록
+// 결정을 기다리는 광고 지원서 목록. reviewId를 넣으면 그 심사로 도착한 지원서만 준다
 // { totalCount, knocks: [{ knockId, needId, reviewId, product: { name, advertiserName, price, imageUrl } }] }
-export const getKnocks = () => client.get("/knocks");
+export const getKnocks = (reviewId) =>
+  client.get("/knocks", { params: reviewId ? { reviewId } : undefined });
 
 // 광고 지원서 상세. 없으면 404 KNOCK404. 조회하면 서버에 열어 본 것으로 남는다
 // { knockId, needId, reviewId, status,

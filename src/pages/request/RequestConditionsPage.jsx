@@ -36,9 +36,10 @@ export default function RequestConditionsPage() {
   const { showToast } = useToast();
   const {
     item,
+    needId,
     conditions,
     loadConditions,
-    saveConditions,
+    submitConditions,
     clearItem,
     loadRequest,
     setBudget,
@@ -50,15 +51,31 @@ export default function RequestConditionsPage() {
   const budgetRef = useRef(null);
   const nextCaretRef = useRef(null);
 
-  // 기존 의뢰 수정이면 의뢰를 불러온다. 없는 의뢰면 홈으로 보낸다
+  // 기존 의뢰 수정: 입력값이 아직 이 의뢰가 아니면 의뢰와 조건을 불러온다
+  // 이미 불러왔으면(결과 화면에서 돌아오거나 새로고침) 남은 입력값을 쓴다
+  const isRequestLoaded = !requestId || String(needId) === requestId;
+
   useEffect(() => {
-    if (!requestId || item) return;
-    if (!loadRequest(requestId)) navigate("/home", { replace: true });
-  }, [requestId, item, loadRequest, navigate]);
+    if (isRequestLoaded) return undefined;
+
+    let ignore = false;
+    loadRequest(requestId).catch((error) => {
+      if (ignore) return;
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code === "COMMON401") return;
+
+      // 없거나 마친 의뢰, 네트워크 오류: 홈으로 돌아가 다시 고르게 한다
+      showToast(error.message);
+      navigate("/home", { replace: true });
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, [isRequestLoaded, requestId, loadRequest, showToast, navigate]);
 
   // 새 의뢰면 처음 들어올 때 추천 칩과 저장한 조건을 불러온다
   // 이미 불러왔으면(의뢰 확인에서 다시 들어오거나 새로고침) 남은 입력값을 쓴다
-  // TODO(API): 홈에서 여는 조건 수정(requestId)은 의뢰 조회 API 연동 때 함께 처리
   useEffect(() => {
     if (requestId || !item || conditions) return undefined;
 
@@ -92,13 +109,11 @@ export default function RequestConditionsPage() {
     nextCaretRef.current = null;
   });
 
-  if (!item) {
-    // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
-    return requestId ? null : <Navigate to="/request/new" replace />;
-  }
+  // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
+  if (!requestId && !item) return <Navigate to="/request/new" replace />;
 
   // 불러오는 동안은 제목만 보이고 버튼은 꺼 둔다
-  if (!conditions) {
+  if (!isRequestLoaded || !conditions) {
     return (
       <>
         <Header variant="back" title="출입 조건" />
@@ -148,19 +163,13 @@ export default function RequestConditionsPage() {
     return false;
   };
 
-  // 새 의뢰: 출입 조건을 저장하고 심사로 간다
-  // TODO(API): 의뢰 등록 API 연동 (저장 뒤 의뢰 등록)
-  // TODO(API): 조건 수정 API 연동. 기존 의뢰 수정이면 조건을 바꾸지 않았어도 다시 심사한다
+  // 출입 조건을 저장하고 심사를 맡긴 뒤 심사 로딩으로 간다
+  // 새 의뢰면 의뢰를 등록하고, 이미 등록한 의뢰면 조건을 바꾸지 않았어도 다시 심사한다
   const handleSubmit = async () => {
-    if (requestId) {
-      navigate("/request/review");
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
-      await saveConditions();
+      await submitConditions();
       navigate("/request/review");
     } catch (error) {
       setIsSubmitting(false);
@@ -169,8 +178,16 @@ export default function RequestConditionsPage() {
 
       showToast(error.message);
       // 품목이 사라졌으면 품목을 비워서 의뢰 접수로 보낸다 (위의 Navigate)
+      if (error.code === "CATEGORY404") {
+        clearItem();
+        return;
+      }
+      // 의뢰를 마쳤거나(NEED409) 없으면(NEED404) 더 맡길 수 없으니 홈으로 보낸다
+      // 같은 품목의 열린 의뢰가 생긴 경우(NEED409)도 홈에서 그 의뢰를 고치게 한다
+      if (error.code === "NEED404" || error.code === "NEED409") {
+        navigate("/home", { replace: true });
+      }
       // 그 밖의 실패(조건 확인, 중복, 네트워크)는 입력값을 그대로 두고 다시 누르게 한다
-      if (error.code === "CATEGORY404") clearItem();
     }
   };
 
@@ -218,7 +235,10 @@ export default function RequestConditionsPage() {
       <Toast hasActionBar />
 
       <BottomActionBar>
-        <CommonButton disabled={!isBudgetValid || isSubmitting} onClick={handleSubmit}>
+        <CommonButton
+          disabled={!isBudgetValid || isSubmitting}
+          onClick={handleSubmit}
+        >
           심사 맡기기
         </CommonButton>
       </BottomActionBar>
