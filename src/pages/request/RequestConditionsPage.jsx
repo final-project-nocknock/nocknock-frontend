@@ -38,7 +38,7 @@ export default function RequestConditionsPage() {
     item,
     conditions,
     loadConditions,
-    saveConditions,
+    submitConditions,
     clearItem,
     loadRequest,
     setBudget,
@@ -148,19 +148,13 @@ export default function RequestConditionsPage() {
     return false;
   };
 
-  // 새 의뢰: 출입 조건을 저장하고 심사로 간다
-  // TODO(API): 의뢰 등록 API 연동 (저장 뒤 의뢰 등록)
-  // TODO(API): 조건 수정 API 연동. 기존 의뢰 수정이면 조건을 바꾸지 않았어도 다시 심사한다
+  // 출입 조건을 저장하고 심사를 맡긴 뒤 심사 로딩으로 간다
+  // 새 의뢰면 의뢰를 등록하고, 이미 등록한 의뢰면 조건을 바꾸지 않았어도 다시 심사한다
   const handleSubmit = async () => {
-    if (requestId) {
-      navigate("/request/review");
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
-      await saveConditions();
+      await submitConditions();
       navigate("/request/review");
     } catch (error) {
       setIsSubmitting(false);
@@ -169,8 +163,16 @@ export default function RequestConditionsPage() {
 
       showToast(error.message);
       // 품목이 사라졌으면 품목을 비워서 의뢰 접수로 보낸다 (위의 Navigate)
+      if (error.code === "CATEGORY404") {
+        clearItem();
+        return;
+      }
+      // 의뢰를 마쳤거나(NEED409) 없으면(NEED404) 더 맡길 수 없으니 홈으로 보낸다
+      // 같은 품목의 열린 의뢰가 생긴 경우(NEED409)도 홈에서 그 의뢰를 고치게 한다
+      if (error.code === "NEED404" || error.code === "NEED409") {
+        navigate("/home", { replace: true });
+      }
       // 그 밖의 실패(조건 확인, 중복, 네트워크)는 입력값을 그대로 두고 다시 누르게 한다
-      if (error.code === "CATEGORY404") clearItem();
     }
   };
 

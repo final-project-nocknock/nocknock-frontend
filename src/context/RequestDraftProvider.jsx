@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getCategories } from "../api/categoryApi";
 import { getCriteria, saveCriteria } from "../api/criteriaApi";
-import { classifyNeed } from "../api/needApi";
+import { classifyNeed, createNeed, requestReview } from "../api/needApi";
 import useApplications from "../hooks/useApplications";
 import { toConditions, toCriteriaBody } from "../utils/criteriaMapper";
 import RequestDraftContext from "./RequestDraftContext";
@@ -145,12 +145,25 @@ export default function RequestDraftProvider({ children }) {
     setConditions(toConditions(category.recommendedChips, criteria));
   }, [categoryId]);
 
-  // 선택한 출입 조건을 저장한다. 저장만으로 심사가 시작되지는 않는다
+  // 심사 맡기기: 출입 조건을 저장한 뒤 심사를 맡긴다 (서버는 저장한 조건을 복사해서 심사한다)
+  // 등록한 의뢰가 없으면 새로 등록하고, 있으면(결과에서 조건을 고쳐 돌아옴, 홈의 조건 수정) 다시 심사한다
   // 실패하면 client.js의 실패 모양으로 reject한다 (입력값은 그대로 남는다)
-  const saveConditions = useCallback(
-    () => saveCriteria(categoryId, toCriteriaBody(conditions)),
-    [categoryId, conditions],
-  );
+  const submitConditions = useCallback(async () => {
+    await saveCriteria(categoryId, toCriteriaBody(conditions));
+
+    if (needId) {
+      try {
+        await requestReview(needId);
+      } catch (error) {
+        // 진행 중인 심사가 있으면 그 심사를 기다리면 된다
+        if (error.code !== "REVIEW409") throw error;
+      }
+      return;
+    }
+
+    const need = await createNeed({ categoryId, content: classifiedText });
+    setNeedId(need.needId);
+  }, [categoryId, conditions, needId, classifiedText]);
 
   // 품목을 비워서 의뢰 접수부터 다시 하게 한다 (서버에서 품목이 사라졌을 때). 의뢰 문장은 남긴다
   const clearItem = useCallback(() => {
@@ -240,11 +253,12 @@ export default function RequestDraftProvider({ children }) {
       text,
       item,
       categoryId,
+      needId,
       conditions,
       setText,
       submitText,
       loadConditions,
-      saveConditions,
+      submitConditions,
       clearItem,
       loadRequest,
       setBudget,
@@ -255,10 +269,11 @@ export default function RequestDraftProvider({ children }) {
       text,
       item,
       categoryId,
+      needId,
       conditions,
       submitText,
       loadConditions,
-      saveConditions,
+      submitConditions,
       clearItem,
       loadRequest,
       setBudget,
