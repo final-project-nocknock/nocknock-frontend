@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getCategories } from "../api/categoryApi";
 import { getCriteria, saveCriteria } from "../api/criteriaApi";
-import { DUMMY_ITEM } from "../data/requestDummyData";
+import { classifyNeed } from "../api/needApi";
 import useApplications from "../hooks/useApplications";
 import { toConditions, toCriteriaBody } from "../utils/criteriaMapper";
 import RequestDraftContext from "./RequestDraftContext";
 
-// 품목 목록에 의뢰한 품목이 없을 때 (client.js의 실패 모양에 맞춘다)
+// 품목 목록에 판별한 품목이 없을 때 (client.js의 실패 모양에 맞춘다)
 const CATEGORY_NOT_FOUND_ERROR = {
   status: 0,
   code: null,
@@ -65,8 +65,10 @@ const readSavedDraft = () => {
 
 // 의뢰 접수 → 의뢰 확인 → 출입 조건 → 심사에서 함께 쓰는 입력값
 // 의뢰 화면(RequestLayout)을 벗어나면 저장한 값까지 사라진다
-// text: 의뢰 문장, item: 문장에서 뽑은 품목 (비어 있으면 아직 의뢰서를 보내지 않은 것)
-// categoryId: 서버의 품목 id (출입 조건을 불러온 뒤에 생긴다)
+// text: 의뢰 문장, item: 문장에서 판별한 품목 이름 (비어 있으면 아직 의뢰서를 보내지 않은 것)
+// classifiedText: 품목을 판별한 문장. 문장이 그대로면 다시 판별하지 않는다
+// categoryId: 판별한 품목의 서버 id
+// needId: 등록한 의뢰 id. 있으면 심사 맡기기가 새 의뢰 대신 다시 심사한다
 // conditions: { budget, required, excluded } 출입 조건. type은 "required" / "excluded"
 //   null이면 아직 불러오지 않은 것이다
 export default function RequestDraftProvider({ children }) {
@@ -74,48 +76,74 @@ export default function RequestDraftProvider({ children }) {
   const [savedDraft] = useState(readSavedDraft);
   const [text, setText] = useState(savedDraft?.text ?? "");
   const [item, setItem] = useState(savedDraft?.item ?? "");
+  const [classifiedText, setClassifiedText] = useState(
+    savedDraft?.classifiedText ?? "",
+  );
   const [categoryId, setCategoryId] = useState(savedDraft?.categoryId ?? null);
+  const [needId, setNeedId] = useState(savedDraft?.needId ?? null);
   const [conditions, setConditions] = useState(savedDraft?.conditions ?? null);
 
   useEffect(() => {
     sessionStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ text, item, categoryId, conditions }),
+      JSON.stringify({
+        text,
+        item,
+        classifiedText,
+        categoryId,
+        needId,
+        conditions,
+      }),
     );
-  }, [text, item, categoryId, conditions]);
+  }, [text, item, classifiedText, categoryId, needId, conditions]);
 
   // 의뢰 화면을 벗어나면 저장한 값을 지운다. 다음 의뢰는 처음부터 시작한다
   useEffect(() => () => sessionStorage.removeItem(STORAGE_KEY), []);
 
-  // 의뢰서 보내기: 문장에서 품목을 뽑는다. 품목이 바뀌면 출입 조건을 비워서 다시 불러오게 한다
-  const submitText = useCallback(() => {
-    // TODO(API): 품목 판별 API 연동 시 교체
-    const nextItem = DUMMY_ITEM;
-    if (nextItem === item) return;
+  // 의뢰서 보내기: 문장으로 품목을 판별한다. 품목이 바뀌면 출입 조건을 비워서 다시 불러오게 한다
+  // 결과: { result: "ok" } / { result: "unsupported" } 지원하지 않는 품목
+  //   / { result: "existing", needId } 같은 품목의 열린 의뢰가 이미 있음
+  // 실패하면 client.js의 실패 모양으로 reject한다
+  const submitText = useCallback(async () => {
+    const content = text.trim();
+    if (item && content === classifiedText) return { result: "ok" };
 
-    setItem(nextItem);
-    setCategoryId(null);
+    const { supported, category, existingOpenNeedId } =
+      await classifyNeed(content);
+    if (!supported) return { result: "unsupported" };
+    if (existingOpenNeedId) {
+      return { result: "existing", needId: existingOpenNeedId };
+    }
+
+    // 문장이 바뀌었으니 새 의뢰로 본다
+    setClassifiedText(content);
+    setNeedId(null);
+    if (category.categoryId === categoryId) return { result: "ok" };
+
+    setItem(category.name);
+    setCategoryId(category.categoryId);
     setConditions(null);
-  }, [item]);
+    return { result: "ok" };
+  }, [text, item, classifiedText, categoryId]);
 
   // 품목의 추천 칩과 저장한 출입 조건을 불러온다. 저장한 조건이 없으면 추천 칩만 보여준다
   // 실패하면 client.js의 실패 모양 { status, code, message, data }로 reject한다
   const loadConditions = useCallback(async () => {
     const { categories } = await getCategories();
-    // TODO(API): 품목 판별 API 연동 시 교체 (판별 결과의 품목 id를 쓴다)
-    const category = categories.find(({ name }) => name === item);
+    const category = categories.find(
+      (value) => value.categoryId === categoryId,
+    );
     if (!category) throw CATEGORY_NOT_FOUND_ERROR;
 
     let criteria = null;
     try {
-      criteria = await getCriteria(category.categoryId);
+      criteria = await getCriteria(categoryId);
     } catch (error) {
       if (error.code !== "CRITERIA404") throw error;
     }
 
-    setCategoryId(category.categoryId);
     setConditions(toConditions(category.recommendedChips, criteria));
-  }, [item]);
+  }, [categoryId]);
 
   // 선택한 출입 조건을 저장한다. 저장만으로 심사가 시작되지는 않는다
   // 실패하면 client.js의 실패 모양으로 reject한다 (입력값은 그대로 남는다)
@@ -127,7 +155,9 @@ export default function RequestDraftProvider({ children }) {
   // 품목을 비워서 의뢰 접수부터 다시 하게 한다 (서버에서 품목이 사라졌을 때). 의뢰 문장은 남긴다
   const clearItem = useCallback(() => {
     setItem("");
+    setClassifiedText("");
     setCategoryId(null);
+    setNeedId(null);
     setConditions(null);
   }, []);
 
