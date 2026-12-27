@@ -36,6 +36,7 @@ export default function RequestConditionsPage() {
   const { showToast } = useToast();
   const {
     item,
+    needId,
     conditions,
     loadConditions,
     submitConditions,
@@ -50,15 +51,31 @@ export default function RequestConditionsPage() {
   const budgetRef = useRef(null);
   const nextCaretRef = useRef(null);
 
-  // 기존 의뢰 수정이면 의뢰를 불러온다. 없는 의뢰면 홈으로 보낸다
+  // 기존 의뢰 수정: 입력값이 아직 이 의뢰가 아니면 의뢰와 조건을 불러온다
+  // 이미 불러왔으면(결과 화면에서 돌아오거나 새로고침) 남은 입력값을 쓴다
+  const isRequestLoaded = !requestId || String(needId) === requestId;
+
   useEffect(() => {
-    if (!requestId || item) return;
-    if (!loadRequest(requestId)) navigate("/home", { replace: true });
-  }, [requestId, item, loadRequest, navigate]);
+    if (isRequestLoaded) return undefined;
+
+    let ignore = false;
+    loadRequest(requestId).catch((error) => {
+      if (ignore) return;
+      // 로그인이 풀렸으면(COMMON401) 시작 화면으로 가므로 안내하지 않는다
+      if (error.code === "COMMON401") return;
+
+      // 없거나 마친 의뢰, 네트워크 오류: 홈으로 돌아가 다시 고르게 한다
+      showToast(error.message);
+      navigate("/home", { replace: true });
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, [isRequestLoaded, requestId, loadRequest, showToast, navigate]);
 
   // 새 의뢰면 처음 들어올 때 추천 칩과 저장한 조건을 불러온다
   // 이미 불러왔으면(의뢰 확인에서 다시 들어오거나 새로고침) 남은 입력값을 쓴다
-  // TODO(API): 홈에서 여는 조건 수정(requestId)은 의뢰 조회 API 연동 때 함께 처리
   useEffect(() => {
     if (requestId || !item || conditions) return undefined;
 
@@ -92,13 +109,11 @@ export default function RequestConditionsPage() {
     nextCaretRef.current = null;
   });
 
-  if (!item) {
-    // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
-    return requestId ? null : <Navigate to="/request/new" replace />;
-  }
+  // 의뢰서를 보내기 전이면 (저장한 값도 없이 주소로 바로 들어온 경우) 의뢰 접수로 보낸다
+  if (!requestId && !item) return <Navigate to="/request/new" replace />;
 
   // 불러오는 동안은 제목만 보이고 버튼은 꺼 둔다
-  if (!conditions) {
+  if (!isRequestLoaded || !conditions) {
     return (
       <>
         <Header variant="back" title="출입 조건" />
@@ -220,7 +235,10 @@ export default function RequestConditionsPage() {
       <Toast hasActionBar />
 
       <BottomActionBar>
-        <CommonButton disabled={!isBudgetValid || isSubmitting} onClick={handleSubmit}>
+        <CommonButton
+          disabled={!isBudgetValid || isSubmitting}
+          onClick={handleSubmit}
+        >
           심사 맡기기
         </CommonButton>
       </BottomActionBar>

@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getCategories } from "../api/categoryApi";
 import { getCriteria, saveCriteria } from "../api/criteriaApi";
-import { classifyNeed, createNeed, requestReview } from "../api/needApi";
-import useApplications from "../hooks/useApplications";
+import {
+  classifyNeed,
+  createNeed,
+  getNeed,
+  requestReview,
+} from "../api/needApi";
 import { toConditions, toCriteriaBody } from "../utils/criteriaMapper";
 import RequestDraftContext from "./RequestDraftContext";
 
@@ -12,6 +16,14 @@ const CATEGORY_NOT_FOUND_ERROR = {
   status: 0,
   code: null,
   message: "잠시 후 다시 시도해 주세요.",
+  data: null,
+};
+
+// 마친 의뢰의 조건을 고치려 할 때. 없는 의뢰(NEED404)와 같이 처리한다
+const NEED_CLOSED_ERROR = {
+  status: 0,
+  code: "NEED404",
+  message: "해당 의뢰를 찾을 수 없습니다.",
   data: null,
 };
 
@@ -40,16 +52,22 @@ const getSelectError = (conditions, type, label) => {
   return null;
 };
 
-// 조건을 새로 복사해서 출입 조건 처음 값을 만든다 (예산은 입력창에 맞춰 숫자 문자열)
-const createConditions = (source) => ({
-  budget: String(source.budget),
-  required: source.required.map((condition) => ({
-    ...condition,
-  })),
-  excluded: source.excluded.map((condition) => ({
-    ...condition,
-  })),
-});
+// 품목의 추천 칩과 저장한 출입 조건을 불러와 화면 조건을 만든다. 저장한 조건이 없으면 추천 칩만 보여준다
+// 실패하면 client.js의 실패 모양 { status, code, message, data }로 reject한다
+const fetchConditions = async (categoryId) => {
+  const [{ categories }, criteria] = await Promise.all([
+    getCategories(),
+    getCriteria(categoryId).catch((error) => {
+      if (error.code === "CRITERIA404") return null;
+      throw error;
+    }),
+  ]);
+
+  const category = categories.find((value) => value.categoryId === categoryId);
+  if (!category) throw CATEGORY_NOT_FOUND_ERROR;
+
+  return toConditions(category.recommendedChips, criteria);
+};
 
 // 새로고침해도 입력값이 남도록 탭 안에만 저장한다 (탭을 닫으면 지워진다)
 const STORAGE_KEY = "nocknock-request-draft";
@@ -72,7 +90,6 @@ const readSavedDraft = () => {
 // conditions: { budget, required, excluded } 출입 조건. type은 "required" / "excluded"
 //   null이면 아직 불러오지 않은 것이다
 export default function RequestDraftProvider({ children }) {
-  const { requests } = useApplications();
   const [savedDraft] = useState(readSavedDraft);
   const [text, setText] = useState(savedDraft?.text ?? "");
   const [item, setItem] = useState(savedDraft?.item ?? "");
@@ -126,23 +143,9 @@ export default function RequestDraftProvider({ children }) {
     return { result: "ok" };
   }, [text, item, classifiedText, categoryId]);
 
-  // 품목의 추천 칩과 저장한 출입 조건을 불러온다. 저장한 조건이 없으면 추천 칩만 보여준다
-  // 실패하면 client.js의 실패 모양 { status, code, message, data }로 reject한다
+  // 새 의뢰: 판별한 품목의 출입 조건을 불러온다 (fetchConditions 참고)
   const loadConditions = useCallback(async () => {
-    const { categories } = await getCategories();
-    const category = categories.find(
-      (value) => value.categoryId === categoryId,
-    );
-    if (!category) throw CATEGORY_NOT_FOUND_ERROR;
-
-    let criteria = null;
-    try {
-      criteria = await getCriteria(categoryId);
-    } catch (error) {
-      if (error.code !== "CRITERIA404") throw error;
-    }
-
-    setConditions(toConditions(category.recommendedChips, criteria));
+    setConditions(await fetchConditions(categoryId));
   }, [categoryId]);
 
   // 심사 맡기기: 출입 조건을 저장한 뒤 심사를 맡긴다 (서버는 저장한 조건을 복사해서 심사한다)
@@ -174,16 +177,21 @@ export default function RequestDraftProvider({ children }) {
     setConditions(null);
   }, []);
 
-  // 홈에서 기존 의뢰의 조건을 고칠 때 불러온다. 없는 의뢰면 false를 돌려준다
-  const loadRequest = useCallback((requestId) => {
-    // TODO(API): 의뢰 조회 API 연동 (requestId로 문장·품목·조건 불러오기)
-    const request = requests.find(({ id }) => String(id) === requestId);
-    if (!request) return false;
+  // 기존 의뢰의 조건을 고칠 때 의뢰와 출입 조건을 불러와 입력값을 그 의뢰로 바꾼다
+  // 없거나 마친 의뢰면 NEED404로 reject한다 (그 밖의 실패는 client.js의 실패 모양)
+  const loadRequest = useCallback(async (requestId) => {
+    const need = await getNeed(requestId);
+    if (need.status !== "OPEN") throw NEED_CLOSED_ERROR;
 
-    setItem(request.item);
-    setConditions(createConditions(request.conditions));
-    return true;
-  }, [requests]);
+    const nextConditions = await fetchConditions(need.categoryId);
+
+    setText(need.content);
+    setClassifiedText(need.content);
+    setItem(need.categoryName);
+    setCategoryId(need.categoryId);
+    setNeedId(need.needId);
+    setConditions(nextConditions);
+  }, []);
 
   const setBudget = useCallback((budget) => {
     setConditions((prev) => ({ ...prev, budget }));
